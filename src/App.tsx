@@ -915,8 +915,10 @@ function VaultReady({
               // px-1.5 + panel's px-2 = 14px) so its scrollbar sits flush; the
               // padding is less than that, so cards sit closer to the
               // scrollbar than the panel padding alone would put them.
+              // The left side pulls out by the packet's px-1.5 (-ml-1.5), so the
+              // cards line up with the panel's own edge instead of sitting 14px in.
               // Its scrollbar would show beside the imported-PDFs popup that covers it.
-              className={`sidebar-scroll -mr-3.5 min-h-0 flex-1 pr-2.5 ${isDockOpen ? '!overflow-y-hidden' : ''}`}
+              className={`sidebar-scroll -ml-1.5 -mr-3.5 min-h-0 flex-1 pr-2.5 ${isDockOpen ? '!overflow-y-hidden' : ''}`}
             />
             <div className="h-px shrink-0 bg-border-subtle" />
           </SidebarPacket>
