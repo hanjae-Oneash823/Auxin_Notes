@@ -8,6 +8,10 @@ A markdown vault treated like a browser, not a filing cabinet — tabs and works
 
 ![Home dashboard](docs/screenshots/home-dashboard.png)
 
+UI progress (12-15-2026)
+
+![UI progress (12-15-2026)](docs/screenshots/ui-progress-2026-12-15.png)
+
 ## Features
 
 - **Plain-text vault** — notes are markdown files on disk, organized in regular folders. Nothing is locked into a database; you can edit the files with any other tool.
