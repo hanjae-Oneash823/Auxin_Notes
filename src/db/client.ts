@@ -2,6 +2,7 @@ import Database from '@tauri-apps/plugin-sql';
 import { invoke } from '@tauri-apps/api/core';
 import initSql from './migrations/0001_init.sql?raw';
 import stickyNotesSql from './migrations/0002_sticky_notes.sql?raw';
+import labSql from './migrations/lab/0001_lab.sql?raw';
 
 let dbInstance: Database | null = null;
 let dbVaultRoot: string | null = null;
@@ -49,7 +50,13 @@ export function stripSqlLineComments(sql: string): string {
 }
 
 async function runMigrations(db: Database): Promise<void> {
-  for (const migrationSql of [initSql, stickyNotesSql]) {
+  // The first lab schema keyed rows by notes.id; lab files are no longer notes. Derived data, so drop and re-derive.
+  const labColumns = await db.select<{ name: string }[]>('PRAGMA table_info(lab_entries)');
+  if (labColumns.some((column) => column.name === 'note_id')) {
+    for (const table of ['lab_runs', 'lab_todos', 'lab_entries']) await db.execute(`DROP TABLE IF EXISTS ${table}`);
+  }
+
+  for (const migrationSql of [initSql, stickyNotesSql, labSql]) {
     const statements = stripSqlLineComments(migrationSql)
       .split(';')
       .map((statement) => statement.trim())
@@ -59,6 +66,9 @@ async function runMigrations(db: Database): Promise<void> {
       await db.execute(statement);
     }
   }
+
+  // Entries indexed before run/result were retired: drop their files so reconcile re-derives them from disk.
+  await db.execute("DELETE FROM lab_files WHERE path IN (SELECT path FROM lab_entries WHERE kind IN ('run', 'result'))");
 
   // `CREATE TABLE IF NOT EXISTS` is a no-op against a table that already
   // exists — it can't retroactively add a column the schema gains later.

@@ -14,6 +14,8 @@ module.exports = {
           'packet-card': 'var(--color-packet-card-bg)',
           'packet-active': 'var(--color-packet-active-bg)',
           footer: 'var(--color-footer-bg)',
+          titlebar: 'var(--color-titlebar-bg)',
+          toolbar: 'var(--color-toolbar-bg)',
         },
         fg: {
           DEFAULT: 'var(--fg-full)',
@@ -30,6 +32,7 @@ module.exports = {
         },
         accent: {
           link: 'var(--accent-link)',
+          lab: 'var(--accent-lab)',
           'link-broken': 'var(--accent-link-broken)',
           tag: 'var(--accent-tag)',
           'status-dot': 'var(--accent-status-dot)',
@@ -42,8 +45,16 @@ module.exports = {
         mono: ['var(--font-family-mono)'],
         brand: ['var(--font-family-brand)'],
       },
+      // UI type scale — see tokens.css. `base` is the user-adjustable editor size.
       fontSize: {
         base: 'var(--font-size-base)',
+        '2xs': 'var(--font-size-2xs)',
+        xs: 'var(--font-size-xs)',
+        sm: 'var(--font-size-sm)',
+        md: 'var(--font-size-md)',
+        lg: 'var(--font-size-lg)',
+        xl: 'var(--font-size-xl)',
+        '2xl': 'var(--font-size-2xl)',
       },
       letterSpacing: {
         label: 'var(--letter-spacing-label)',
@@ -71,6 +82,7 @@ module.exports = {
       panel: 'var(--radius-panel)',
       row: 'var(--radius-row)',
       tab: 'var(--radius-tab)',
+      chat: 'var(--radius-chat)',
     },
   },
   plugins: [],
