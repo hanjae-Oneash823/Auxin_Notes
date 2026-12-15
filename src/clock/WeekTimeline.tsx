@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useHoverTooltip } from '../layout/HoverTooltip';
+import { useHoverTooltip } from '../ui/HoverTooltip';
 import { useSleepStore } from '../health/sleepStore';
 import { usePlannerStore } from '../planner/plannerStore';
 import { useSessionStore } from '../planner/sessionStore';

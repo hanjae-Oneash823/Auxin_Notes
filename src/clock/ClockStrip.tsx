@@ -13,7 +13,8 @@ import { SNAP_TO_NOW_MS, centerAfterDrag, stepClockRange, tickMarks, xForTime } 
 
 const LABEL_HEIGHT = 18;
 const BODY_HEIGHT = 42;
-const BOTTOM_GAP = 4;
+// Exactly the 1px bottom border (drawn inside the box) — blocks sit flush on it.
+const BOTTOM_GAP = 1;
 const INITIAL_WIDTH = 900;
 const CLOCK_TICK_MS = 15_000;
 /** Below this width, label every other tick so the numbers don't collide. */
@@ -200,7 +201,7 @@ export function ClockStrip() {
       onPointerCancel={handlePointerEnd}
     >
       <WeekTimelineButton />
-      <div className="relative" style={{ height: LABEL_HEIGHT, fontFamily: 'var(--font-family-mono)', fontSize: '0.64rem' }}>
+      <div className="relative" style={{ height: LABEL_HEIGHT, fontFamily: 'var(--font-family-mono)', fontSize: 'var(--font-size-2xs)' }}>
         {marks.map((markMs, index) => {
           if (index % labelEvery !== 0) return null;
           const { text, isMidnight } = tickLabel(markMs);
@@ -258,7 +259,7 @@ export function ClockStrip() {
             className={`absolute top-1/2 -translate-y-1/2 rounded-full border border-border bg-bg-packet-card px-2.5 py-0.5 text-fg-prominent transition-colors duration-panel ease-panel hover:bg-bg-packet-active ${
               isNowToTheRight ? 'right-2' : 'left-12'
             }`}
-            style={{ fontSize: '0.68rem', cursor: 'pointer', boxShadow: 'var(--shadow-float)' }}
+            style={{ fontSize: 'var(--font-size-xs)', cursor: 'pointer', boxShadow: 'var(--shadow-float)' }}
           >
             {isNowToTheRight ? 'Now →' : '← Now'}
           </button>

@@ -1,4 +1,4 @@
-import { useHoverTooltip } from '../layout/HoverTooltip';
+import { useHoverTooltip } from '../ui/HoverTooltip';
 import { xForTime, type ClockRange } from './clockGeometry';
 import type { ClockBlock, ClockLane } from './clockBlocks';
 

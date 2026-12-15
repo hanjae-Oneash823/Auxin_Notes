@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarBlank } from '@phosphor-icons/react';
-import { useHoverTooltip } from '../layout/HoverTooltip';
+import { ICON_SIZE } from '../design/icons';
+import { useHoverTooltip } from '../ui/HoverTooltip';
 import { WEEK_TIMELINE_WIDTH_PX } from './WeekFrame';
 import { WeekTimeline } from './WeekTimeline';
 
@@ -68,7 +69,7 @@ export function WeekTimelineButton() {
         }`}
         style={{ boxShadow: 'var(--shadow-float)', cursor: 'pointer' }}
       >
-        <CalendarBlank size={16} weight={isOpen ? 'fill' : 'regular'} />
+        <CalendarBlank size={ICON_SIZE.lg} weight={isOpen ? 'fill' : 'regular'} />
       </button>
       {tooltip}
       {createPortal(

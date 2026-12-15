@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { HOUR_LABELS, dayFraction, loadShade } from './weekGeometry';
 
 /** Shared with the button, which keeps the popup inside the window. */
@@ -55,17 +56,17 @@ export function WeekFrame({ weekOffset, onWeekOffsetChange, nowMs, dayStarts, da
   }));
 
   return (
-    <div className="flex flex-col gap-2 p-3 text-fg-muted" style={{ width: WEEK_TIMELINE_WIDTH_PX, height: isFillingHeight ? '100%' : undefined, fontSize: '0.75rem' }}>
+    <div className="flex flex-col gap-2 p-3 text-fg-muted" style={{ width: WEEK_TIMELINE_WIDTH_PX, height: isFillingHeight ? '100%' : undefined, fontSize: 'var(--font-size-sm)' }}>
       <div className="flex items-center justify-center gap-2 border border-border-subtle px-2 py-1" style={MONO}>
         <button type="button" aria-label="Previous week" onClick={() => onWeekOffsetChange(weekOffset - 1)} className="hover:text-fg-prominent">
-          <CaretLeft size={13} />
+          <CaretLeft size={ICON_SIZE.sm} />
         </button>
         <span className="text-fg-prominent">{monthDay(dayStarts[0])} – {monthDay(dayStarts[6])}</span>
         <button type="button" onClick={() => onWeekOffsetChange(0)} className={weekOffset === 0 ? 'text-accent-link' : 'text-fg-faint hover:text-fg-prominent'}>
           [this week]
         </button>
         <button type="button" aria-label="Next week" onClick={() => onWeekOffsetChange(weekOffset + 1)} className="hover:text-fg-prominent">
-          <CaretRight size={13} />
+          <CaretRight size={ICON_SIZE.sm} />
         </button>
       </div>
 
@@ -75,7 +76,7 @@ export function WeekFrame({ weekOffset, onWeekOffsetChange, nowMs, dayStarts, da
             <span className={`uppercase ${day.isToday ? 'text-accent-link' : ''}`} style={{ ...MONO, letterSpacing: '0.1em' }}>{day.name}</span>
             <span
               className={`px-1.5 ${day.isToday ? 'bg-accent-link text-black' : 'text-fg-faint'}`}
-              style={{ ...MONO, fontSize: '0.9rem', lineHeight: 1.3 }}
+              style={{ ...MONO, fontSize: 'var(--font-size-md)', lineHeight: 1.3 }}
             >
               {new Date(day.start).getDate()}
             </span>

@@ -15,7 +15,7 @@ const DAY_START = local('2026-03-02T00:00:00');
 const DAY_END = local('2026-03-02T23:59:59');
 
 const node = (partial: Partial<PlannerNode>): PlannerNode => ({
-  id: 'n', projectId: null, arcId: null, sprintId: null, title: 'Node', nodeType: 'task', pool: 'hot', sortOrder: null, plannedStartAt: '2026-03-02T10:00:00', dueAt: null,
+  id: 'n', projectId: null, arcId: null, sprintId: null, title: 'Node', nodeType: 'task', pool: 'later', sortOrder: null, plannedStartAt: '2026-03-02T10:00:00', dueAt: null,
   actualCompletedAt: null, estimatedDurationMinutes: 60, importanceLevel: 0, isCompleted: false, isLocked: false, isPinned: false,
   isFrogPinned: false, isRoutine: false, routineId: null, createdAt: '', updatedAt: '', groupIds: [], subTotal: 0, subDone: 0,
   ...partial,
