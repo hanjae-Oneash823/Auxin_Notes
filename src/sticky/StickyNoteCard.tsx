@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { X } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import type { StickyNote } from '../db/queries/sticky';
 import { useStickyStore } from './stickyStore';
 
@@ -111,12 +112,12 @@ export function StickyNoteCard({ note, position, onBeginDrag, onDragTo, onEndDra
     >
       <div className="mb-1 flex justify-end gap-1 opacity-70">
         <button type="button" title="delete" onClick={() => void remove(note.id)}>
-          <X size={14} weight="regular" />
+          <X size={ICON_SIZE.md} weight="regular" />
         </button>
       </div>
 
       {note.type === 'checklist' ? (
-        <div className="flex flex-col gap-1" style={{ fontSize: '0.8rem' }}>
+        <div className="flex flex-col gap-1" style={{ fontSize: 'var(--font-size-sm)' }}>
           {note.items.map((item) => (
             <div key={item.id} className="flex items-center gap-1.5">
               <input
@@ -131,7 +132,7 @@ export function StickyNoteCard({ note, position, onBeginDrag, onDragTo, onEndDra
                 style={{ textDecoration: item.checked ? 'line-through' : 'none', opacity: item.checked ? 0.55 : 1 }}
               />
               <button type="button" onClick={() => void removeChecklistItem(note.id, item.id)} className="opacity-50 hover:opacity-100">
-                <X size={11} weight="regular" />
+                <X size={ICON_SIZE.xs} weight="regular" />
               </button>
             </div>
           ))}
@@ -154,7 +155,7 @@ export function StickyNoteCard({ note, position, onBeginDrag, onDragTo, onEndDra
           onBlur={commitContent}
           rows={4}
           className="w-full resize-none bg-transparent outline-none"
-          style={{ fontSize: '0.8rem' }}
+          style={{ fontSize: 'var(--font-size-sm)' }}
         />
       )}
     </div>

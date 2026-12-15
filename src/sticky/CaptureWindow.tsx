@@ -211,7 +211,7 @@ export function CaptureWindow() {
       onAnimationComplete={handlePanelAnimationComplete}
     >
       <motion.div variants={CONTENT_VARIANTS} className="flex w-full flex-col items-center gap-3">
-        <div className="flex items-center gap-1.5" style={{ fontSize: '0.72rem' }}>
+        <div className="flex items-center gap-1.5" style={{ fontSize: 'var(--font-size-xs)' }}>
           {TYPES.map((option) => (
             <span
               key={option}
@@ -241,11 +241,11 @@ export function CaptureWindow() {
           onKeyDown={handleKeyDown}
           placeholder={PLACEHOLDERS[type]}
           className="w-full resize-none overflow-hidden border border-white/80 bg-black px-3 py-2 leading-5 text-white outline-none placeholder:text-white/35"
-          style={{ fontSize: '0.85rem', maxHeight: MAX_INPUT_HEIGHT_PX }}
+          style={{ fontSize: 'var(--font-size-md)', maxHeight: MAX_INPUT_HEIGHT_PX }}
         />
         <span
           className={`${CHIP_CLASS} ${notice ? 'border-white/80 text-white' : 'border-transparent text-white/35'}`}
-          style={{ fontSize: '0.68rem' }}
+          style={{ fontSize: 'var(--font-size-xs)' }}
         >
           {notice ?? 'enter save · shift+enter new line · tab type · esc dismiss'}
         </span>
