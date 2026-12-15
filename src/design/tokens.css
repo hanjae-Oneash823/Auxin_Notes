@@ -1,15 +1,19 @@
 /*
- * CSS custom property mirror of tokens.ts. Tailwind config and inline
+ * Rules for using these: src/design/README.md
+ * Single source of truth for design values. Tailwind config and inline
  * component styles read these variables directly — never redeclare a raw
  * hex/rgba/easing value elsewhere. This is the fix for the gap in Mycelium
  * (Auxin's sister app), where tokens were redeclared ad hoc per component.
  */
 :root {
+  --accent-claude: #d97757;
+  --accent-codex: #6b7bfa;
+  --accent-agy: #3fb68b;
   /* Layered neutral dark grays (Zed-workspace reference) rather than pure
      black — true #000 reads flat/harsh next to hairline borders; a warm
      near-black lets --border-* actually register as a step up in value. */
-  --color-bg: #0b0b0c;
-  --color-fg: #ffffff;
+  --color-bg: #0e0e10;
+  --color-fg: #f0f0ee;
   /* Header strip (TitleBar) and icon rail — one step darker than
      `--color-bg` in dark mode so chrome reads as a distinct layer behind
      the content, and a distinct off-white in light mode, see
@@ -25,18 +29,23 @@
   /* Section inside a sidebar (SidebarPacket.tsx) — deliberately the same as
      the panel: sections aren't lifted, only the tab cards below are. */
   --color-packet-bg: var(--color-panel-bg);
+  /* Tool cards in chat (vault search, web, database): sunk below the panel. */
+  --tool-card-bg: color-mix(in srgb, black 30%, var(--color-packet-bg));
   /* Tab cards (TabBar.tsx) — the only lifted surfaces in the sidebars: a
      slightly lighter card per tab, and a lighter one still (with
      `--border-strong` around it and `--shadow-float` beneath it) for the
      active tab. */
   --color-packet-card-bg: #252529;
   --color-packet-active-bg: #38383e;
+  /* Sidebar tab cards — a step lighter than the packet cards above. */
+  --color-tab-bg: #2c2c31;
+  --color-tab-active-bg: #414148;
   /* Home dashboard cards (HomeDashboard.tsx) — between `--color-bg` (the
      content area itself, where Home sits) and `--color-panel-bg` (the
      sidebars): a flat `--color-bg` fill made the cards vanish into the
      content background, but `--color-panel-bg` made them read as
      sidebar-colored panels floating in it. */
-  --color-dashboard-card-bg: #131315;
+  --color-dashboard-card-bg: #17171a;
   --border-card: rgba(255, 255, 255, 0.2);
   /* Cursor-follow highlight on the active tab card (`.tab-glow`). */
   --tab-glow: rgba(255, 255, 255, 0.09);
@@ -46,6 +55,11 @@
      reason: `--fg-*` would go near-black in light mode and vanish against
      this always-dark bar. */
   --color-footer-bg: #121214;
+  /* Content column's top strip (ContentChromeStrip) — darkest layer, a step
+     below --color-bg so the window chrome reads as a band above the content. */
+  --color-titlebar-bg: #060607;
+  /* Editor format toolbar (FormatToolbar.tsx) — pure black, the darkest chrome band. */
+  --color-toolbar-bg: #000000;
   --color-footer-fg: rgba(255, 255, 255, 0.62);
   --color-footer-fg-prominent: rgba(255, 255, 255, 0.85);
 
@@ -82,6 +96,8 @@
      warning/info distinct, desaturate all of them off neon toward Zed's
      restrained palette). */
   --accent-link: #4dc8f2;
+  /* Markdown headings (theme.ts) — muted amber, clear of the link cyan and tag green. */
+  --color-heading: #e0b973;
   --accent-link-broken: #c9776b;
   --accent-tag: #abe565;
   /* FolderBubbleCluster.tsx's per-bubble palette — real distinct hex greens
@@ -109,6 +125,8 @@
   --accent-warning: #e9bc61;
   --accent-trash: #f0913a;
   --accent-info: #8b82be;
+  /* Lab notebook accent. */
+  --accent-lab: #b18cf2;
   /* Deliberately full neon, unlike the accents above — a one-off pop for a
      badge that should read as "alive", not another muted status color. Same
      value in both themes so it stays neon rather than fading with the rest
@@ -155,6 +173,9 @@
      falls back to --space-line-gap instead (see cm-md-list-line-last in
      theme.ts) so leaving a list reads as a real block break, not a jump cut. */
   --space-line-gap-list: 4px;
+  /* Below a line holding only images (cm-md-image-line in theme.ts) — the
+     widget's own 5px margin already separates it from the text around it. */
+  --space-line-gap-image: 2px;
   /* Sole source of list nesting indent — hideSyntaxPlugin.ts hides each
      item's raw leading whitespace (the 4-space-per-level markdown source
      listEditing.ts's Tab/Shift-Tab writes) and renders indent purely from
@@ -175,12 +196,14 @@
   --width-rail: 3.25rem;
   --width-sidebar-left: 16rem;
   --width-sidebar-right: 16rem;
+  /* Full agent view chat-history rail; ResizeHandle drags it, AgentsPane persists it. */
+  --width-agent-rail: 14rem;
   /* Max width of the centered content column (editor, hubs). Widens while a
      sidebar is hidden — see `[data-left-hidden]` below. Home has its own,
      wider column — --width-dashboard-max, right below.
      The transition value must stay in sync with SIDEBAR_TOGGLE_MS/EASING in
      layout/panelLayoutStore.ts so the column grows with the slide. */
-  --width-content-max: 760px;
+  --width-content-max: 800px;
   /* Home's own column — a card-grid dashboard, not prose, so it isn't held
      to --width-content-max's readable-line-length constraint. Same
      escalation pattern (widens further while a sidebar is hidden, see
@@ -199,6 +222,9 @@
   --radius-panel: 0px;
   --radius-row: 0px;
   --radius-tab: 10px;
+  /* Agent chat surfaces (bubbles, cards, code, composer): a small radius so
+     the conversation reads apart from the square panels around it. */
+  --radius-chat: 4px;
 
   /* Sticky-note paper palette — fixed pastel/ink pairs, deliberately the
      same in both themes: real paper doesn't relabel itself dark mode.
@@ -219,12 +245,31 @@
   --font-family-mono: 'IBM Plex Mono', ui-monospace, monospace;
   /* Decorative wordmark only (the "[auxin]" header label) — not a body font. */
   --font-family-brand: 'Amarante', cursive;
+  /* Seven-segment display digits for live timers. */
+  --font-family-clock: 'DSEG7 Classic', var(--font-family-mono);
   --font-size-base: 18px;
-  /* Dense chrome text (status bar) — Zed-workspace reference runs its UI
-     chrome much smaller than this app's 18px content base; kept as its own
-     token rather than a per-component inline value so any other chrome
-     surface that needs this density can share it. */
-  --font-size-chrome: 0.72rem;
+  /* UI type scale — the ONLY font sizes chrome/UI code may use (Tailwind
+     `text-2xs` … `text-2xl`, or `var(--font-size-*)` inline). rem is
+     relative to html's 15px (global.css), so these stay put when the user
+     changes the editor's --font-size-base above. Need a size between two
+     steps? Pick one — don't add a step.
+       2xs  ~9px   count badges, pill text
+       xs   ~10.5  status bar, meta, captions, section labels
+       sm   ~11.7  secondary UI text: rows, menus, buttons
+       md   ~13    primary UI text: dialog bodies, inputs
+       lg   ~16    card / panel titles
+       xl   ~19    page titles
+       2xl  ~26    hero numbers, dashboard display */
+  --font-size-2xs: 0.62rem;
+  --font-size-xs: 0.7rem;
+  --font-size-sm: 0.78rem;
+  --font-size-md: 0.875rem;
+  --font-size-lg: 1.05rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.75rem;
+  /* Note title (Editor.tsx) — scales with the user's editor size, unlike the UI
+     scale above. Clearly the page's top level, but not a shout. */
+  --font-size-note-title: calc(var(--font-size-base) * 2.05);
   --letter-spacing-label: 1.5px;
   --letter-spacing-menu: 2px;
 
@@ -246,11 +291,11 @@
    panel frees ~16rem, both free roughly double. */
 :root[data-left-hidden='true'],
 :root[data-right-hidden='true'] {
-  --width-content-max: 960px;
+  --width-content-max: 860px;
   --width-dashboard-max: 1400px;
 }
 :root[data-left-hidden='true'][data-right-hidden='true'] {
-  --width-content-max: 1100px;
+  --width-content-max: 940px;
   --width-dashboard-max: 1600px;
 }
 
@@ -276,6 +321,8 @@
   --color-packet-bg: var(--color-panel-bg);
   --color-packet-card-bg: #f7f6f4;
   --color-packet-active-bg: #ffffff;
+  --color-tab-bg: var(--color-packet-card-bg);
+  --color-tab-active-bg: var(--color-packet-active-bg);
   /* Between `--color-bg` (#fff, lighter here) and `--color-panel-bg`
      (#ecebe8, darker here) — light mode inverts which one is darker, but
      the card fill's job is the same: sit strictly between the two. */
@@ -285,6 +332,8 @@
   /* Footer stays a dark strip in light mode too, but pure black reads too
      harsh against the rest of the light palette — dark grey instead. */
   --color-footer-bg: #dddbd6;
+  --color-titlebar-bg: #e4e2de;
+  --color-toolbar-bg: #e4e2de;
   --color-footer-fg: rgba(20, 22, 26, 0.62);
   --color-footer-fg-prominent: rgba(20, 22, 26, 0.85);
 
@@ -303,6 +352,7 @@
   --border-strong: #1c1c1c;
 
   --accent-link: #2b80aa;
+  --color-heading: #9a6a1c;
   --accent-link-broken: #b5564a;
   --accent-tag: #577a30;
   /* Light-theme counterpart of the dark block's --bubble-green-* palette —
@@ -319,8 +369,22 @@
   --accent-warning: #977120;
   --accent-trash: #c96a12;
   --accent-info: #6b5fa0;
+  --accent-lab: #7c4fd0;
 
   /* Lighter elevation alpha than the dark-mode --shadow-float — a dark
      drop shadow needs far less opacity to register on a near-white ground. */
   --shadow-float: 0 2px 10px rgba(0, 0, 0, 0.15);
+}
+
+/* Planner bins (Now / Later / Someday): one ember that cools to ash, so urgency
+   reads as saturation fading rather than as three unrelated hues. */
+:root {
+  --bin-now: #ff6a3d;
+  --bin-later: #c98a6a;
+  --bin-someday: #7d6f69;
+}
+[data-theme='light'] {
+  --bin-now: #d4481c;
+  --bin-later: #a0623f;
+  --bin-someday: #6e605a;
 }
