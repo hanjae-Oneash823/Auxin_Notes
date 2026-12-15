@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { CaretRight, Folder } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { CountBadge } from './CountBadge';
 
 export interface ContextMenuItem {
@@ -52,7 +53,8 @@ const VIEWPORT_MARGIN_PX = 8;
 /** Flyout's own top border + padding, so its first item lines up with the
  *  row that opened it. */
 const FLYOUT_TOP_OFFSET_PX = 5;
-const PANEL_CLASS = 'min-w-[160px] max-w-[240px] border border-border bg-bg py-1';
+/** Long menus cap at 75% of the window height and scroll inside. */
+const PANEL_CLASS = 'min-w-[160px] max-w-[240px] max-h-[75vh] overflow-y-auto border border-border bg-bg py-1';
 const ROW_CLASS = 'block w-full whitespace-normal break-words px-3 py-1.5 text-left transition-colors duration-panel ease-panel';
 
 type PickHandler = (action?: () => void) => void;
@@ -117,15 +119,15 @@ function SubmenuRow({ item, onPick }: { item: ContextMenuItem; onPick: PickHandl
           isOpen ? 'bg-border-subtle text-fg-prominent' : 'text-fg-muted'
         }`}
       >
-        {item.icon ?? <Folder size={12} className="shrink-0" />}
+        {item.icon ?? <Folder size={ICON_SIZE.sm} className="shrink-0" />}
         <span className="min-w-0 flex-1 truncate">{item.label}</span>
         {item.badge ? <CountBadge count={item.badge} size="sm" /> : null}
-        <CaretRight size={10} weight="bold" className="shrink-0" />
+        <CaretRight size={ICON_SIZE.xs} weight="bold" className="shrink-0" />
       </button>
       {isOpen && item.submenu && (
         <div
           ref={flyoutRef}
-          className={`menu-flyout fixed z-50 max-h-[calc(100vh-16px)] overflow-y-auto ${PANEL_CLASS}`}
+          className={`menu-flyout fixed z-50 ${PANEL_CLASS}`}
           style={position ?? { left: 0, top: 0, visibility: 'hidden' }}
         >
           <MenuItems items={item.submenu} onPick={onPick} />
@@ -250,7 +252,7 @@ export function ContextMenu({ x, y, items, onClose, onMouseEnter, onMouseLeave }
         left: x,
         top: y,
         fontFamily: 'var(--font-family)',
-        fontSize: '0.8rem',
+        fontSize: 'var(--font-size-sm)',
         transformOrigin: 'top left',
         opacity: isOpen ? 1 : 0,
         // `none` (not `scale(1)`) at rest: a resting transform would make

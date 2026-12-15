@@ -11,7 +11,7 @@ export function Pill({ children }: PillProps) {
   return (
     <span
       className="shrink-0 rounded-row border px-1.5 leading-4 text-fg-muted"
-      style={{ fontSize: '0.65rem', borderColor: 'var(--fg-faint)' }}
+      style={{ fontSize: 'var(--font-size-2xs)', borderColor: 'var(--fg-faint)' }}
     >
       {children}
     </span>

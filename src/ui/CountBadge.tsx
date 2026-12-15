@@ -1,6 +1,6 @@
 const SIZE_CLASSES = {
-  md: { box: 'h-5 min-w-5', fontSize: '0.68rem' },
-  sm: { box: 'h-4 min-w-4', fontSize: '0.6rem' },
+  md: { box: 'h-5 min-w-5', fontSize: 'var(--font-size-xs)' },
+  sm: { box: 'h-4 min-w-4', fontSize: 'var(--font-size-2xs)' },
 } as const;
 
 const TONE_CLASSES = {
