@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CaretRight, Folder } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import type { Arc, PlannerNode, Project } from '../db/queries/planner/types';
 import type { ProjectPatch } from '../db/queries/planner/structure';
 import { fractionDone, tally } from './arcDerived';
@@ -20,7 +21,7 @@ interface ProjectRowProps {
 }
 
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="flex min-w-0 flex-1 flex-col gap-1 text-fg-muted" style={{ fontSize: '0.75rem' }}>{label}{children}</label>;
+  return <label className="flex min-w-0 flex-1 flex-col gap-1 text-fg-muted" style={{ fontSize: 'var(--font-size-sm)' }}>{label}{children}</label>;
 }
 
 /** One project: a summary line that expands in place into its full edit form, so no modal is needed. */
@@ -40,10 +41,10 @@ export function ProjectRow({ project, arc, nodes, onEdit, onDelete }: ProjectRow
   return (
     <div className={`flex flex-col rounded-tab border transition-colors duration-panel ease-panel ${isOpen ? `border-border-strong ${CARD_FILL_CLASS}` : `border-border-subtle bg-bg ${CARD_HOVER_FILL_CLASS}`} ${isDimmed ? 'opacity-60' : ''}`}>
       <button type="button" onClick={() => setIsOpen((open) => !open)} aria-expanded={isOpen} className="flex items-center gap-3 px-3 py-2 text-left">
-        <CaretRight size={11} className={`shrink-0 text-fg-faint transition-transform duration-panel ease-panel ${isOpen ? 'rotate-90' : ''}`} />
-        <EntityIcon icon={project.icon} fallback={Folder} size={16} weight="bold" color={arc.colorHex} className="shrink-0" />
+        <CaretRight size={ICON_SIZE.xs} className={`shrink-0 text-fg-faint transition-transform duration-panel ease-panel ${isOpen ? 'rotate-90' : ''}`} />
+        <EntityIcon icon={project.icon} fallback={Folder} size={ICON_SIZE.lg} weight="bold" color={arc.colorHex} className="shrink-0" />
         <span className={`min-w-0 flex-1 truncate text-fg-prominent ${project.status === 'done' ? 'line-through' : ''}`}>{project.name}</span>
-        <span className="w-12 shrink-0 text-right text-fg-faint tabular-nums" style={{ fontSize: '0.75rem' }}>{counts.done}/{counts.total}</span>
+        <span className="w-12 shrink-0 text-right text-fg-faint tabular-nums" style={{ fontSize: 'var(--font-size-sm)' }}>{counts.done}/{counts.total}</span>
         <ProgressRing fraction={fractionDone(counts)} color={arc.colorHex} label={`${project.name} progress`} value={counts.done} max={counts.total} size={22} stroke={2.5} />
       </button>
 

@@ -96,7 +96,7 @@ export interface NewNodeInput {
   id?: string;
   title: string;
   nodeType?: NodeType;
-  /** Defaults to 'hot'. */
+  /** Defaults to 'now'. */
   pool?: Pool;
   sortOrder?: number | null;
   projectId?: string | null;
@@ -128,7 +128,7 @@ export async function insertNode(db: Database, input: NewNodeInput): Promise<str
         importance_level, is_routine, routine_id, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      id, projectId, arcId, input.sprintId ?? null, input.title, input.nodeType ?? 'task', input.pool ?? 'hot', input.sortOrder ?? null,
+      id, projectId, arcId, input.sprintId ?? null, input.title, input.nodeType ?? 'task', input.pool ?? 'now', input.sortOrder ?? null,
       input.plannedStartAt ?? null, input.dueAt ?? null, input.estimatedDurationMinutes ?? null,
       input.importanceLevel ?? 0, fromBool(input.isRoutine ?? false), input.routineId ?? null, now, now,
     ],

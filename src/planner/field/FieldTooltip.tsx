@@ -20,10 +20,10 @@ export function FieldTooltip({ node, anchorX, anchorY }: FieldTooltipProps) {
   return createPortal(
     <div
       className="pointer-events-none fixed z-[60] rounded-tab border border-border bg-bg px-2.5 py-1.5"
-      style={{ left, top: anchorY - GAP_PX, width: WIDTH_PX, transform: 'translateY(-100%)', boxShadow: 'var(--shadow-float)', fontSize: '0.8rem' }}
+      style={{ left, top: anchorY - GAP_PX, width: WIDTH_PX, transform: 'translateY(-100%)', boxShadow: 'var(--shadow-float)', fontSize: 'var(--font-size-sm)' }}
     >
       <div className="truncate text-fg-prominent">{node.title}</div>
-      {meta && <div className="mt-0.5 text-fg-faint" style={{ fontSize: '0.72rem' }}>{meta}</div>}
+      {meta && <div className="mt-0.5 text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{meta}</div>}
     </div>,
     document.body,
   );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ICON_SIZE } from '../../design/icons';
 import type { PlannerNode } from '../../db/queries/planner/types';
 import { useSettingsStore } from '../../app/settings/settingsStore';
 import { NodeDetailPanel } from '../NodeDetailPanel';
@@ -259,7 +260,7 @@ export function FieldView({ onCreate, onEdit }: FieldViewProps) {
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-end gap-2">
         <button type="button" disabled={futureOffset === 0} onClick={() => setFutureOffset((offset) => Math.max(0, offset - FUTURE_PAGE_DAYS))} className={NAV_BUTTON}>‹ prev</button>
-        <span className="min-w-[6rem] text-center text-fg-faint" style={{ fontSize: '0.78rem' }}>
+        <span className="min-w-[6rem] text-center text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
           {futureOffset === 0 ? `next ${FUTURE_PAGE_DAYS} days` : `+${futureOffset + 1} – +${futureOffset + FUTURE_PAGE_DAYS}`}
         </span>
         <button type="button" onClick={() => setFutureOffset((offset) => offset + FUTURE_PAGE_DAYS)} className={NAV_BUTTON}>next ›</button>
@@ -275,7 +276,7 @@ export function FieldView({ onCreate, onEdit }: FieldViewProps) {
           onClick={handleClick}
           onDoubleClick={handleDoubleClick}
         />
-        <div className="pointer-events-none absolute bottom-3 left-3.5 transition-opacity duration-300" style={{ color: '#f59e0b', fontSize: '0.78rem', opacity: status ? 1 : 0 }}>{status}</div>
+        <div className="pointer-events-none absolute bottom-3 left-3.5 transition-opacity duration-300" style={{ color: '#f59e0b', fontSize: 'var(--font-size-sm)', opacity: status ? 1 : 0 }}>{status}</div>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -286,9 +287,9 @@ export function FieldView({ onCreate, onEdit }: FieldViewProps) {
             onClick={() => toggleArc(arc.id)}
             title="show or dim this arc's nodes"
             className="flex items-center gap-1.5 rounded-tab border border-border-subtle px-2.5 py-1 text-fg-muted transition-opacity duration-panel ease-panel hover:text-fg-prominent"
-            style={{ fontSize: '0.74rem', opacity: hiddenArcIds.includes(arc.id) ? 0.35 : 1 }}
+            style={{ fontSize: 'var(--font-size-xs)', opacity: hiddenArcIds.includes(arc.id) ? 0.35 : 1 }}
           >
-            <ArcIcon arc={arc} size={12} />
+            <ArcIcon arc={arc} size={ICON_SIZE.sm} />
             {arc.name}
           </button>
         ))}
@@ -297,12 +298,12 @@ export function FieldView({ onCreate, onEdit }: FieldViewProps) {
           onClick={() => toggleArc(NO_ARC_ID)}
           title="show or dim nodes with no arc"
           className="rounded-tab border border-border-subtle px-2.5 py-1 text-fg-faint transition-opacity duration-panel ease-panel hover:text-fg-prominent"
-          style={{ fontSize: '0.74rem', opacity: hiddenArcIds.includes(NO_ARC_ID) ? 0.35 : 1 }}
+          style={{ fontSize: 'var(--font-size-xs)', opacity: hiddenArcIds.includes(NO_ARC_ID) ? 0.35 : 1 }}
         >
           no arc
         </button>
       </div>
-      <p className="text-fg-faint" style={{ fontSize: '0.72rem' }}>
+      <p className="text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
         click a dot to pick it up · click a cell to move it there · click empty space to add · double-click for details
       </p>
 
@@ -312,7 +313,7 @@ export function FieldView({ onCreate, onEdit }: FieldViewProps) {
           <div
             onMouseDown={(event) => event.stopPropagation()}
             className="fixed overflow-y-auto rounded-tab border border-border bg-bg"
-            style={{ left: detailLeft, top: detailTop, width: DETAIL_WIDTH_PX, maxHeight: `calc(100vh - ${detailTop + EDGE_PX}px)`, boxShadow: 'var(--shadow-float)', fontSize: '0.85rem' }}
+            style={{ left: detailLeft, top: detailTop, width: DETAIL_WIDTH_PX, maxHeight: `calc(100vh - ${detailTop + EDGE_PX}px)`, boxShadow: 'var(--shadow-float)', fontSize: 'var(--font-size-md)' }}
           >
             <NodeDetailPanel node={detailNode} onEdit={() => { setDetail(null); onEdit(detailNode); }} onClose={() => setDetail(null)} />
           </div>

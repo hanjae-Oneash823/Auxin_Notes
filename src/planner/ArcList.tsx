@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ICON_SIZE } from '../design/icons';
 import { Compass } from '@phosphor-icons/react';
 import { AnimatePresence, Reorder, motion } from 'framer-motion';
 import type { Arc, PlannerNode, Project, Sprint } from '../db/queries/planner/types';
@@ -47,14 +48,14 @@ export function ArcList({ arcs, projects, sprints, nodes, selectedId, onSelect, 
         aria-pressed={isSelected}
         className={`flex w-full items-center gap-3 rounded-tab border px-3 py-2 text-left transition-colors duration-panel ease-panel ${CARD_HOVER_FILL_CLASS} ${isSelected ? `border-border-strong ${CARD_FILL_CLASS}` : 'border-border-subtle bg-bg'} ${arc.status === 'archived' ? 'opacity-50' : ''}`}
       >
-        <EntityIcon icon={arc.icon} fallback={Compass} size={18} weight="bold" color={arc.colorHex} className="shrink-0" />
+        <EntityIcon icon={arc.icon} fallback={Compass} size={ICON_SIZE.lg} weight="bold" color={arc.colorHex} className="shrink-0" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className={`truncate font-medium text-fg-prominent ${arc.status === 'done' ? 'line-through' : ''}`}>{arc.name}</span>
-          <span className="truncate text-fg-faint" style={{ fontSize: '0.72rem' }}>
+          <span className="truncate text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
             {projects.filter((project) => project.arcId === arc.id && project.status === 'active').length} projects
             {' · '}{sprints.filter((sprint) => sprint.arcId === arc.id && sprint.status === 'active').length} sprints
           </span>
-          <span className="truncate text-fg-faint" style={{ fontSize: '0.72rem' }}>{counts.open} open · {counts.done} done</span>
+          <span className="truncate text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{counts.open} open · {counts.done} done</span>
         </div>
         <ProgressRing fraction={fractionDone(counts)} color={arc.colorHex} label={`${arc.name} progress`} value={counts.done} max={counts.total} />
       </button>
@@ -97,7 +98,7 @@ export function ArcList({ arcs, projects, sprints, nodes, selectedId, onSelect, 
       </Reorder.Group>
       {stored.length > 0 && (
         <>
-          <button type="button" onClick={() => setIsShowingStored((shown) => !shown)} className="self-start px-1 pt-1 text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent" style={{ fontSize: '0.75rem' }}>
+          <button type="button" onClick={() => setIsShowingStored((shown) => !shown)} className="self-start px-1 pt-1 text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent" style={{ fontSize: 'var(--font-size-sm)' }}>
             {isShowingStored ? 'Hide' : 'Show'} done &amp; archived ({stored.length})
           </button>
           <AnimatePresence initial={false}>{isShowingStored && stored.map(storedRow)}</AnimatePresence>

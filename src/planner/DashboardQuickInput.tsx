@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ICON_SIZE } from '../design/icons';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion';
 import type { Pool, Sprint } from '../db/queries/planner/types';
 import { POOL_STYLES, POOL_TOKEN } from './dashboardPools';
@@ -33,7 +34,7 @@ interface QuickInputProps {
 
 interface MentionChoice {
   key: string;
-  /** What `@` filters on: `hot`, `arc-School`. */
+  /** What `@` filters on: `later`, `arc-School`. */
   label: string;
   display: string;
   kind: 'pool' | 'arc' | 'project' | 'sprint';
@@ -47,13 +48,13 @@ interface MentionChoice {
 }
 
 /** The order the `@` picker lists pools in. */
-const PICKER_ORDER: readonly Pool[] = ['grill', 'hot', 'cold', 'freezer', 'inbox'];
+const PICKER_ORDER: readonly Pool[] = ['now', 'later', 'someday'];
 
 const POOL_CHOICES: readonly MentionChoice[] = PICKER_ORDER.map((pool): MentionChoice => ({
   key: pool, label: pool, display: POOL_STYLES[pool].label, kind: 'pool', color: POOL_STYLES[pool].color, pool,
 }));
 
-const DEFAULT_POOL: Pool = 'inbox';
+const DEFAULT_POOL: Pool = 'now';
 
 /** The original quick add's pill motion: a springy pop in from below, a quick shrink out upward, then a gentle bob. */
 const CHIP_VARIANTS: Variants = {
@@ -64,11 +65,11 @@ const CHIP_VARIANTS: Variants = {
 const BOB_BASE_S = 2.6;
 const BOB_STEP_S = 0.28;
 const BOB_DELAY_STEP_S = 0.45;
-const chipStyle = (color: string) => ({ background: color, borderColor: '#000', color: '#000', fontSize: '0.78rem' });
+const chipStyle = (color: string) => ({ background: color, borderColor: '#000', color: '#000', fontSize: 'var(--font-size-sm)' });
 
 const typedPoolOf = (value: string): Pool | null => (POOL_TOKEN.exec(value)?.[2].toLowerCase() as Pool | undefined) ?? null;
 
-/** The bar at the top of the Dashboard: type a task, add `@grill` / `@hot` / `@cold` / `@freezer` / `@inbox` to choose its pool (Inbox if you don't), Enter adds it. */
+/** The bar at the top of the Dashboard: type a task, add `@later` or `@someday` to choose its pool (Now if you don't), Enter adds it. */
 export function DashboardQuickInput({ onCommit, onPreviewPool, sprintRequest }: QuickInputProps) {
   const [value, setValue] = useState('');
   const [query, setQuery] = useState<string | null>(null);
@@ -87,10 +88,10 @@ export function DashboardQuickInput({ onCommit, onPreviewPool, sprintRequest }: 
   const choices = useMemo(() => [
     ...POOL_CHOICES,
     ...arcs.filter((candidate) => candidate.status === 'active').map((candidate): MentionChoice => ({
-      key: candidate.id, label: `arc-${candidate.name.replace(/\s+/g, '_')}`, display: candidate.name, kind: 'arc', color: candidate.colorHex, icon: <ArcIcon arc={candidate} size={12} />, arcId: candidate.id,
+      key: candidate.id, label: `arc-${candidate.name.replace(/\s+/g, '_')}`, display: candidate.name, kind: 'arc', color: candidate.colorHex, icon: <ArcIcon arc={candidate} size={ICON_SIZE.sm} />, arcId: candidate.id,
     })),
     ...projects.filter((candidate) => candidate.status === 'active').map((candidate): MentionChoice => ({
-      key: candidate.id, label: `project-${candidate.name.replace(/\s+/g, '_')}`, display: candidate.name, kind: 'project', color: PROJECT_COLOR, icon: <ProjectIcon project={candidate} size={12} />, projectId: candidate.id,
+      key: candidate.id, label: `project-${candidate.name.replace(/\s+/g, '_')}`, display: candidate.name, kind: 'project', color: PROJECT_COLOR, icon: <ProjectIcon project={candidate} size={ICON_SIZE.sm} />, projectId: candidate.id,
     })),
     ...activeSprints(sprints).map((candidate): MentionChoice => ({
       key: candidate.id, label: `sprint-${candidate.name.replace(/\s+/g, '_')}`, display: candidate.name, kind: 'sprint', color: sprintColor(candidate, arcs), sprintId: candidate.id,
@@ -170,8 +171,8 @@ export function DashboardQuickInput({ onCommit, onPreviewPool, sprintRequest }: 
 
   const chips: { key: string; text: string; color: string; icon?: ReactNode; remove: () => void }[] = [];
   if (pickedPool) chips.push({ key: 'pool', text: POOL_STYLES[pickedPool].label, color: POOL_STYLES[pickedPool].color, remove: () => setPickedPool(null) });
-  if (arc) chips.push({ key: arc.id, text: `arc · ${arc.name}`, color: arc.colorHex, icon: <EntityIcon icon={arc.icon} fallback={Compass} size={11} weight="bold" color="currentColor" />, remove: () => (pickedArcId ? setPickedArcId(null) : setPickedSprintId(null)) });
-  if (project) chips.push({ key: project.id, text: `project · ${project.name}`, color: PROJECT_COLOR, icon: <EntityIcon icon={project.icon} fallback={Folder} size={11} weight="bold" color="currentColor" />, remove: () => (pickedProjectId ? setPickedProjectId(null) : setPickedSprintId(null)) });
+  if (arc) chips.push({ key: arc.id, text: `arc · ${arc.name}`, color: arc.colorHex, icon: <EntityIcon icon={arc.icon} fallback={Compass} size={ICON_SIZE.xs} weight="bold" color="currentColor" />, remove: () => (pickedArcId ? setPickedArcId(null) : setPickedSprintId(null)) });
+  if (project) chips.push({ key: project.id, text: `project · ${project.name}`, color: PROJECT_COLOR, icon: <EntityIcon icon={project.icon} fallback={Folder} size={ICON_SIZE.xs} weight="bold" color="currentColor" />, remove: () => (pickedProjectId ? setPickedProjectId(null) : setPickedSprintId(null)) });
 
   if (sprint) chips.push({ key: sprint.id, text: `sprint · ${sprint.name}`, color: sprintColor(sprint, arcs), remove: () => setPickedSprintId(null) });
 
@@ -212,13 +213,13 @@ export function DashboardQuickInput({ onCommit, onPreviewPool, sprintRequest }: 
           setPickedProjectId(null);
           setPickedSprintId(null);
         }}
-        placeholder="Quick task: @grill, @hot, @cold, @freezer or @inbox picks the pool, Enter adds it"
+        placeholder="Quick task, Enter adds it to Now (@later or @someday to park it)"
         aria-label="Quick task"
         className="w-full rounded-tab border border-border-strong bg-bg-packet px-3 py-2 text-fg-prominent outline-none transition-colors duration-panel ease-panel placeholder:text-fg-faint focus:border-fg-muted"
       />
 
       {matches.length > 0 && (
-        <div ref={listRef} className="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto border border-border bg-bg py-1">
+        <div ref={listRef} className="absolute bottom-full left-0 right-0 z-20 mb-1 max-h-56 overflow-y-auto border border-border bg-bg py-1">
           {matches.map((choice, index) => (
             <div
               key={choice.key}
@@ -226,7 +227,7 @@ export function DashboardQuickInput({ onCommit, onPreviewPool, sprintRequest }: 
               className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 ${index === activeIndex ? 'bg-border-subtle text-fg-prominent' : 'text-fg-muted'}`}
             >
               {choice.icon ? <span className="flex shrink-0">{choice.icon}</span> : <span className="h-2 w-2 shrink-0" style={{ background: choice.color }} />}
-              <span className="text-fg-faint" style={{ fontSize: '0.72rem' }}>{choice.kind}</span>
+              <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{choice.kind}</span>
               <span className="truncate">{choice.display}</span>
             </div>
           ))}

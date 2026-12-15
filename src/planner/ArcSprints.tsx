@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PersonSimpleRun } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import type { Arc, PlannerNode, Project, Sprint } from '../db/queries/planner/types';
 import { fractionDone, tally } from './arcDerived';
 import { PlannerSelect, type SelectGroup } from './PlannerSelect';
@@ -77,7 +78,7 @@ export function ArcSprints({ arc, projects, sprints, nodes }: ArcSprintsProps) {
         const counts = tally(nodes, (node) => node.sprintId === sprint.id);
         return (
           <motion.div key={sprint.id} {...LIST_ITEM} className="flex items-center gap-3 rounded-tab border border-border-subtle bg-bg px-3 py-2">
-            <PersonSimpleRun size={14} weight="bold" className="shrink-0" style={{ color: arc.colorHex }} />
+            <PersonSimpleRun size={ICON_SIZE.md} weight="bold" className="shrink-0" style={{ color: arc.colorHex }} />
             {renaming?.id === sprint.id ? (
               <input
                 autoFocus
@@ -95,14 +96,14 @@ export function ArcSprints({ arc, projects, sprints, nodes }: ArcSprintsProps) {
               </button>
             )}
             <PlannerSelect value={sprint.projectId ?? WHOLE_ARC} onChange={(value) => void setSprintScope(sprint.id, scopeFor(value))} groups={scopeGroups} ariaLabel="Sprint scope" className="w-48 shrink-0" />
-            <span className="w-10 shrink-0 text-right text-fg-faint tabular-nums" style={{ fontSize: '0.75rem' }}>{counts.done}/{counts.total}</span>
+            <span className="w-10 shrink-0 text-right text-fg-faint tabular-nums" style={{ fontSize: 'var(--font-size-sm)' }}>{counts.done}/{counts.total}</span>
             <ProgressRing fraction={fractionDone(counts)} color={arc.colorHex} label={`${sprint.name} progress`} value={counts.done} max={counts.total} size={22} stroke={2.5} />
             <button type="button" onClick={() => void endSprint(sprint.id)} className="shrink-0 text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent">End</button>
           </motion.div>
         );
       })}
       </AnimatePresence>
-      {endedCount > 0 && <p className="px-1 text-fg-faint" style={{ fontSize: '0.72rem' }}>{endedCount} ended</p>}
+      {endedCount > 0 && <p className="px-1 text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{endedCount} ended</p>}
     </Panel>
   );
 }

@@ -1,4 +1,5 @@
 import { Eye, EyeSlash } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Arc, Project, Routine } from '../db/queries/planner/types';
 import { offsetDateKey, todayKey } from './nodeDerived';
@@ -75,7 +76,7 @@ function HistoryGrid({ days, color }: { days: ReadonlyMap<string, boolean> | und
     <div
       aria-hidden
       className="grid shrink-0 text-fg-faint"
-      style={{ gap: CELL_GAP_PX, gridTemplateRows: `repeat(${DAYS_IN_WEEK}, ${CELL_PX}px)`, fontSize: '0.6rem', lineHeight: `${CELL_PX}px` }}
+      style={{ gap: CELL_GAP_PX, gridTemplateRows: `repeat(${DAYS_IN_WEEK}, ${CELL_PX}px)`, fontSize: 'var(--font-size-2xs)', lineHeight: `${CELL_PX}px` }}
     >
       {WEEKDAY_LETTERS.map((letter, index) => <span key={index}>{letter}</span>)}
     </div>
@@ -110,7 +111,7 @@ function HistoryGrid({ days, color }: { days: ReadonlyMap<string, boolean> | und
       <div
         role="tooltip"
         className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-tab border border-border-strong bg-bg px-2 py-1 text-fg-prominent"
-        style={{ left: hover.x, top: hover.y - 6, fontSize: '0.72rem' }}
+        style={{ left: hover.x, top: hover.y - 6, fontSize: 'var(--font-size-xs)' }}
       >
         {hover.label}
       </div>
@@ -122,7 +123,7 @@ function HistoryGrid({ days, color }: { days: ReadonlyMap<string, boolean> | und
 /** Routines grouped by arc. Clicking one opens its editor over the calendar; the eye shows or hides it there. */
 export function RoutineList({ routines, arcs, projects, hiddenIds, selectedId, progress, nextDates, history, onOpen, onToggleRoutine, onToggleGroup, onContextMenu }: RoutineListProps) {
   const groups: Group[] = [
-    ...arcs.filter((arc) => arc.status === 'active').map((arc) => ({ key: arc.id, label: arc.name, color: arc.colorHex, icon: <ArcIcon arc={arc} size={16} />, routines: routines.filter((routine) => routine.arcId === arc.id) })),
+    ...arcs.filter((arc) => arc.status === 'active').map((arc) => ({ key: arc.id, label: arc.name, color: arc.colorHex, icon: <ArcIcon arc={arc} size={ICON_SIZE.lg} />, routines: routines.filter((routine) => routine.arcId === arc.id) })),
     { key: NO_ARC_KEY, label: 'no arc', color: NO_ARC_COLOR, routines: routines.filter((routine) => !routine.arcId) },
   ].filter((group) => group.routines.length > 0);
 
@@ -143,8 +144,8 @@ export function RoutineList({ routines, arcs, projects, hiddenIds, selectedId, p
               style={{ opacity: isAllHidden ? 0.45 : 1 }}
             >
               {group.icon}
-              <h3 className="min-w-0 truncate font-semibold" style={{ fontSize: '1.05rem', color: group.color }}>{group.label}</h3>
-              <span className="text-fg-faint tabular-nums" style={{ fontSize: '0.8rem' }}>({group.routines.length})</span>
+              <h3 className="min-w-0 truncate font-semibold" style={{ fontSize: 'var(--font-size-lg)', color: group.color }}>{group.label}</h3>
+              <span className="text-fg-faint tabular-nums" style={{ fontSize: 'var(--font-size-sm)' }}>({group.routines.length})</span>
             </button>
 
             {group.routines.map((routine) => {
@@ -168,9 +169,9 @@ export function RoutineList({ routines, arcs, projects, hiddenIds, selectedId, p
                     <span className={`truncate ${routine.importanceLevel === 1 ? 'text-accent-warning' : 'text-fg-prominent'}`}>
                       {routine.importanceLevel === 1 && '★ '}{routine.title}
                     </span>
-                    {project && <span className="flex min-w-0 items-center gap-1" style={{ fontSize: '0.68rem', color: PROJECT_COLOR }}><ProjectIcon project={project} size={10} className="shrink-0" /><span className="truncate">{project.name}</span></span>}
+                    {project && <span className="flex min-w-0 items-center gap-1" style={{ fontSize: 'var(--font-size-xs)', color: PROJECT_COLOR }}><ProjectIcon project={project} size={ICON_SIZE.xs} className="shrink-0" /><span className="truncate">{project.name}</span></span>}
                   </div>
-                  <span className="shrink-0 text-right text-fg-faint tabular-nums" style={{ width: NEXT_COLUMN_REM + 'rem', fontSize: '0.72rem', opacity: isHidden ? 0.45 : 1 }}>{nextLabel(nextDates.get(routine.id))}</span>
+                  <span className="shrink-0 text-right text-fg-faint tabular-nums" style={{ width: NEXT_COLUMN_REM + 'rem', fontSize: 'var(--font-size-xs)', opacity: isHidden ? 0.45 : 1 }}>{nextLabel(nextDates.get(routine.id))}</span>
                   <button
                     type="button"
                     aria-label={isHidden ? 'show on calendar' : 'hide from calendar'}
@@ -178,7 +179,7 @@ export function RoutineList({ routines, arcs, projects, hiddenIds, selectedId, p
                     onClick={(event) => { event.stopPropagation(); onToggleRoutine(routine.id); }}
                     className={`shrink-0 p-0.5 text-fg-faint transition-all duration-panel ease-panel hover:text-fg-prominent focus-visible:opacity-100 group-hover:opacity-100 ${isHidden ? 'opacity-100' : 'opacity-0'}`}
                   >
-                    {isHidden ? <EyeSlash size={14} /> : <Eye size={14} />}
+                    {isHidden ? <EyeSlash size={ICON_SIZE.md} /> : <Eye size={ICON_SIZE.md} />}
                   </button>
                   <span className="mt-1.5 flex basis-full items-center gap-2" style={{ opacity: isHidden ? 0.45 : 1 }}>
                     <span
@@ -191,7 +192,7 @@ export function RoutineList({ routines, arcs, projects, hiddenIds, selectedId, p
                     >
                       <span className="block h-full transition-[width] duration-panel ease-panel" style={{ width: total === 0 ? 0 : `${(done / total) * 100}%`, background: group.color }} />
                     </span>
-                    <span className="w-12 shrink-0 text-right text-fg-faint tabular-nums" style={{ fontSize: '0.72rem' }}>{total === 0 ? '–' : `${done}/${total}`}</span>
+                    <span className="w-12 shrink-0 text-right text-fg-faint tabular-nums" style={{ fontSize: 'var(--font-size-xs)' }}>{total === 0 ? '–' : `${done}/${total}`}</span>
                   </span>
                   <div
                     aria-hidden={!isSelected}

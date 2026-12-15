@@ -1,4 +1,5 @@
 import { Star, X } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { ruleOccurrenceDates } from '../db/queries/planner/occurrences';
 import type { Importance, NodeType, Routine, RoutineRuleInput } from '../db/queries/planner/types';
@@ -37,7 +38,7 @@ interface RoutineFormProps {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3 border-b border-border-subtle px-4 py-4 last:border-b-0">
-      <h3 className="font-medium text-fg-muted" style={{ fontSize: '0.8rem' }}>{title}</h3>
+      <h3 className="font-medium text-fg-muted" style={{ fontSize: 'var(--font-size-sm)' }}>{title}</h3>
       {children}
     </section>
   );
@@ -149,7 +150,7 @@ export function RoutineForm({ initial, onSave, onCancel }: RoutineFormProps) {
       role="dialog"
       aria-label={initial ? 'Edit routine' : 'New routine'}
       className="flex h-full flex-col bg-bg"
-      style={{ fontFamily: 'var(--font-family)', fontSize: '0.85rem' }}
+      style={{ fontFamily: 'var(--font-family)', fontSize: 'var(--font-size-md)' }}
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-4 py-3">
         <input
@@ -159,7 +160,7 @@ export function RoutineForm({ initial, onSave, onCancel }: RoutineFormProps) {
           placeholder="Routine name"
           aria-label="Routine name"
           className="min-w-0 flex-1 bg-transparent font-semibold text-fg-prominent outline-none placeholder:text-fg-faint"
-          style={{ fontSize: '1.05rem' }}
+          style={{ fontSize: 'var(--font-size-lg)' }}
         />
         <button
           type="button"
@@ -169,10 +170,10 @@ export function RoutineForm({ initial, onSave, onCancel }: RoutineFormProps) {
           onClick={() => setIsImportant((v) => !v)}
           className={`rounded-tab p-1 transition-colors duration-panel ease-panel ${isImportant ? 'text-accent-warning' : 'text-fg-faint hover:text-fg-prominent'}`}
         >
-          <Star size={16} weight={isImportant ? 'fill' : 'regular'} />
+          <Star size={ICON_SIZE.lg} weight={isImportant ? 'fill' : 'regular'} />
         </button>
         <button type="button" aria-label="close" title="close" onClick={onCancel} className="rounded-tab p-1 text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent">
-          <X size={16} />
+          <X size={ICON_SIZE.lg} />
         </button>
       </header>
 
@@ -200,7 +201,7 @@ export function RoutineForm({ initial, onSave, onCancel }: RoutineFormProps) {
               {groups.map((group) => {
                 const isOn = groupIds.includes(group.id);
                 return (
-                  <button key={group.id} type="button" aria-pressed={isOn} onClick={() => setGroupIds((cur) => (isOn ? cur.filter((id) => id !== group.id) : [...cur, group.id]))} className={`${CHIP_BASE} ${isOn ? CHIP_ON : CHIP_OFF}`} style={{ fontSize: '0.78rem' }}>
+                  <button key={group.id} type="button" aria-pressed={isOn} onClick={() => setGroupIds((cur) => (isOn ? cur.filter((id) => id !== group.id) : [...cur, group.id]))} className={`${CHIP_BASE} ${isOn ? CHIP_ON : CHIP_OFF}`} style={{ fontSize: 'var(--font-size-sm)' }}>
                     <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full" style={{ background: group.colorHex }} />
                     {group.name}
                   </button>
@@ -227,7 +228,7 @@ export function RoutineForm({ initial, onSave, onCancel }: RoutineFormProps) {
         <Section title="Preview">
           <RoutineCalendar month={month} onMonthChange={setMonth} fixed={fixedDates} manual={manualDates} exceptions={exceptions} onToggleException={toggleException} />
           <div className="flex flex-col gap-1 border-t border-border-subtle pt-3">
-            <span className="text-fg-faint" style={{ fontSize: '0.75rem' }}>Next occurrences</span>
+            <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>Next occurrences</span>
             {upcoming.length === 0 && <span className="text-fg-faint">none upcoming</span>}
             {upcoming.map(({ date, rule }) => (
               <span key={`${rule.key}-${date}`} className="text-fg-muted">
@@ -246,7 +247,7 @@ export function RoutineForm({ initial, onSave, onCancel }: RoutineFormProps) {
                 {new Date(`${rule.startDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                 {rule.startTime ? <span className="text-fg-faint"> · {timeRange(rule)}</span> : ''}
               </span>
-              <button type="button" aria-label="remove date" title="remove date" onClick={() => setManual((cur) => cur.filter((r) => r.key !== rule.key))} className="rounded-tab p-1 text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent"><X size={12} /></button>
+              <button type="button" aria-label="remove date" title="remove date" onClick={() => setManual((cur) => cur.filter((r) => r.key !== rule.key))} className="rounded-tab p-1 text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent"><X size={ICON_SIZE.sm} /></button>
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-2">

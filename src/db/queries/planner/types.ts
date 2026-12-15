@@ -3,8 +3,8 @@
 // their own simplified UI-only shapes; those get replaced by these when wired.
 
 export type NodeType = 'task' | 'event';
-/** Where a task lives: inbox (untriaged), grill (the few most important), hot (working now), cold (someday) or freezer (super long term). Events and routine occurrences ignore it. */
-export type Pool = 'inbox' | 'grill' | 'hot' | 'cold' | 'freezer';
+/** Where a task lives: now (hand-ranked, where new tasks land), later, or someday. Events and routine occurrences ignore it. */
+export type Pool = 'now' | 'later' | 'someday';
 export type EntityStatus = 'active' | 'done' | 'archived';
 /** Mycelium only ever stores 0 (normal) or 1 (important). */
 export type Importance = 0 | 1;
@@ -64,7 +64,7 @@ export interface PlannerNode {
   title: string;
   nodeType: NodeType;
   pool: Pool;
-  /** Manual position within its pool (Grill is a ranking); null until the task has been reordered. Lower comes first. */
+  /** Manual position within its pool (Now is a ranking); null until the task has been reordered. Lower comes first. */
   sortOrder: number | null;
   /** Local wall-clock: YYYY-MM-DD (date only) or YYYY-MM-DDTHH:MM:SS. */
   plannedStartAt: string | null;
@@ -177,14 +177,6 @@ export interface SessionNode {
   projectId: string | null;
   arcName: string | null;
   arcColor: string | null;
-}
-
-export interface SessionPause {
-  id: string;
-  sessionId: string;
-  pausedAt: string;
-  resumedAt: string | null;
-  pauseType: 'manual' | 'pomo_short' | 'pomo_long';
 }
 
 export interface UserCapacity {

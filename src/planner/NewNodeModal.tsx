@@ -23,11 +23,9 @@ interface NewNodeModalProps {
 }
 
 const POOLS: readonly { id: Pool; label: string }[] = [
-  { id: 'grill', label: 'Grill' },
-  { id: 'hot', label: 'Hot' },
-  { id: 'cold', label: 'Cold' },
-  { id: 'freezer', label: 'Freezer' },
-  { id: 'inbox', label: 'Inbox' },
+  { id: 'now', label: 'Now' },
+  { id: 'later', label: 'Later' },
+  { id: 'someday', label: 'Someday' },
 ];
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -50,7 +48,7 @@ export function NewNodeModal({ initial, defaults, onSubmit, onClose }: NewNodeMo
   const [title, setTitle] = useState(initial?.title ?? '');
   const [plannedDate, setPlannedDate] = useState(initial ? plannedDateOf(initial) ?? '' : defaults?.plannedDate ?? todayKey());
   const [plannedTime, setPlannedTime] = useState(initial ? plannedTimeOf(initial) ?? '' : '');
-  const [pool, setPool] = useState<Pool>(initial?.pool ?? defaults?.pool ?? 'hot');
+  const [pool, setPool] = useState<Pool>(initial?.pool ?? defaults?.pool ?? 'now');
   const [dueDate, setDueDate] = useState(initial?.dueAt ?? '');
   const [estimate, setEstimate] = useState(initial?.estimatedDurationMinutes?.toString() ?? '');
   const [isImportant, setIsImportant] = useState(initial ? initial.importanceLevel === 1 : defaults?.isImportant ?? false);
@@ -128,9 +126,9 @@ export function NewNodeModal({ initial, defaults, onSubmit, onClose }: NewNodeMo
         aria-label={initial ? 'Edit node' : 'New node'}
         onMouseDown={(event) => event.stopPropagation()}
         className="flex max-h-[88vh] w-[440px] max-w-[92vw] flex-col gap-3 overflow-y-auto rounded-tab border border-border bg-bg p-4"
-        style={{ fontFamily: 'var(--font-family)', fontSize: '0.85rem' }}
+        style={{ fontFamily: 'var(--font-family)', fontSize: 'var(--font-size-md)' }}
       >
-        <h2 className="font-semibold text-fg-prominent" style={{ fontSize: '0.95rem' }}>{initial ? 'Edit node' : 'New node'}</h2>
+        <h2 className="font-semibold text-fg-prominent" style={{ fontSize: 'var(--font-size-md)' }}>{initial ? 'Edit node' : 'New node'}</h2>
 
         <div className="flex gap-1.5">
           {NODE_KINDS.map((option) => (
@@ -218,7 +216,7 @@ export function NewNodeModal({ initial, defaults, onSubmit, onClose }: NewNodeMo
                     className={`flex items-center gap-1.5 rounded-tab border px-2 py-0.5 transition-colors duration-panel ease-panel ${
                       isOn ? 'border-border-strong bg-border-subtle text-fg-prominent' : 'border-border-subtle text-fg-muted hover:text-fg-prominent'
                     }`}
-                    style={{ fontSize: '0.78rem' }}
+                    style={{ fontSize: 'var(--font-size-sm)' }}
                   >
                     <span className="h-1.5 w-1.5 rounded-full" style={{ background: group.colorHex }} />
                     {group.name}

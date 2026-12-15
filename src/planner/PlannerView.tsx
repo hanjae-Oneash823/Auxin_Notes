@@ -1,15 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion';
 import type { NewNodeInput } from '../db/queries/planner/nodes';
 import type { PlannerNode } from '../db/queries/planner/types';
-import { PlannerCalendar } from './analytics/PlannerCalendar';
-import { FinishedToday } from './analytics/FinishedToday';
-import { WeekFootprint } from './analytics/WeekFootprint';
+import { PlannerWidgets } from './PlannerWidgets';
 import { ArcsProjectsView } from './ArcsProjectsView';
 import { SprintBox } from './SprintBox';
 import type { SprintRequest } from './DashboardQuickInput';
 import { NewNodeModal, type NodeDefaults } from './NewNodeModal';
-import { NodeDetailPanel } from './NodeDetailPanel';
 import { FieldView } from './field/FieldView';
 import { RoutinesView } from './RoutinesView';
 import { SessionHistory } from './SessionHistory';
@@ -37,6 +34,8 @@ const TAB_SLIDE: Variants = {
   exit: (direction: number) => ({ opacity: 0, x: -direction * SLIDE_PX }),
 };
 
+/** Content width at or below which the Tasks tab drops its widget column (see .planner-tasks in global.css). */
+const NARROW_TASKS_PX = 720;
 const MIDNIGHT_CHECK_MS = 60_000;
 /** Tabs with no task selection; every other tab selects cards. */
 const NON_TASK_TABS: readonly PlannerTab[] = ['field', 'routines', 'arcs', 'clock'];
@@ -52,11 +51,37 @@ function ErrorBanner({ message, onDismiss }: { message: string; onDismiss: () =>
   );
 }
 
-/** The Planner's content-area mode: Hot / Cold / Inbox pools, Field, Routines and On The Clock views over planner.sqlite. */
+/** The Planner's content-area mode: Now / Later / Someday pools, Field, Routines and On The Clock views over planner.sqlite. */
 export function PlannerView() {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
   useSmoothWheelScroll(scrollRef);
-  const { nodes, isLoaded, error: plannerError, dismissError: dismissPlannerError } = usePlannerStore();
+
+  // The pinned tab bar's height and the visible scroll height, as CSS variables: the Tasks tab's widget
+  // column sticks just under the bar and fills the rest of the view (see .planner-tasks-left). Measured
+  // rather than read from a size container: size containment on the scroller made fixed-position
+  // children (toast, flying card) resolve against it and paint outside the planner.
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const scroller = scrollRef.current;
+    if (!header || !scroller) return;
+    const observer = new ResizeObserver(() => {
+      scroller.style.setProperty('--planner-header-h', `${header.offsetHeight}px`);
+      scroller.style.setProperty('--planner-view-h', `${scroller.clientHeight}px`);
+      // Planner toasts are portaled to <body>, so this lives on <html> for them to center on.
+      const rect = scroller.getBoundingClientRect();
+      document.documentElement.style.setProperty('--planner-center-x', `${rect.left + rect.width / 2}px`);
+      const padding = parseFloat(getComputedStyle(scroller).paddingLeft) + parseFloat(getComputedStyle(scroller).paddingRight);
+      scroller.toggleAttribute('data-narrow', scroller.clientWidth - padding <= NARROW_TASKS_PX);
+    });
+    observer.observe(header);
+    observer.observe(scroller);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--planner-center-x');
+    };
+  }, []);
+  const { isLoaded, error: plannerError, dismissError: dismissPlannerError } = usePlannerStore();
   const { addNode, editNode, setGroups, refresh } = usePlannerStore();
   const { error: sessionError, dismissError: dismissSessionError } = useSessionStore();
 
@@ -68,14 +93,13 @@ export function PlannerView() {
     setSlideDirection(TABS.findIndex((candidate) => candidate.id === next) > TABS.findIndex((candidate) => candidate.id === tab) ? 1 : -1);
     setTab(next);
   }
-  /** The pinned header's row for the Tasks tab's quick-add bar, which DashboardView portals into. */
   const [sprintRequest, setSprintRequest] = useState<SprintRequest | null>(null);
+  /** The bottom bar's slot for the Tasks tab's quick-add row, which DashboardView portals into. */
   const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<PlannerNode | null>(null);
   const [defaults, setDefaults] = useState<NodeDefaults | undefined>(undefined);
-  const selected = nodes.find((node) => node.id === selectedId) ?? null;
 
   // Upcoming events and today's routine tasks are relative to the date, so reload when it rolls over.
   useEffect(() => {
@@ -118,34 +142,19 @@ export function PlannerView() {
 
   const toggleSelected = (id: string) => setSelectedId((current) => (current === id ? null : id));
 
-  /** The calendar column of the task tab (left of the pools): the calendar and 7-day history, then the selected node's details. */
+  /** The Tasks tab's left column: one widget at a time. */
   const detailColumn = (
-    <div data-keep-selection className="flex min-w-[260px] flex-1 flex-col gap-4">
-      {tab === 'dashboard' && <SprintBox onPick={(sprint) => setSprintRequest((current) => ({ sprint, seq: (current?.seq ?? 0) + 1 }))} />}
-      <PlannerCalendar isTransparent />
-      <WeekFootprint isTransparent />
-      <FinishedToday isTransparent />
-      <AnimatePresence mode="wait" initial={false}>
-        {selected && (
-          <motion.div
-            key={selected.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: PANEL_EASE }}
-          >
-            <NodeDetailPanel node={selected} onEdit={() => openForm(selected)} onClose={() => setSelectedId(null)} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div data-keep-selection className="planner-tasks-left min-w-0 gap-4">
+      <PlannerWidgets />
     </div>
   );
 
   return (
     <MotionConfig reducedMotion="user">
-    <div ref={scrollRef} className="h-full overflow-y-scroll px-8 pb-6 [scrollbar-gutter:stable]" style={{ fontSize: '0.85rem' }} onClick={clearSelectionOnBackground}>
-      {/* Pinned: the tabs and the quick-add row stay on screen however far the page scrolls. */}
-      <div className="sticky top-0 z-30 -mx-8 bg-bg px-8 pb-5 pt-6">
+    <div className="flex h-full flex-col" style={{ fontSize: 'var(--font-size-md)' }} onClick={clearSelectionOnBackground}>
+    <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-none px-8 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Pinned: the tabs stay on screen however far the page scrolls. */}
+      <div ref={headerRef} className="sticky top-0 z-30 -mx-8 bg-bg px-8 pb-5 pt-6">
         <div className="mx-auto flex max-w-[980px] flex-col gap-3">
           <nav className="flex gap-1.5">
             {TABS.map(({ id, label }) => (
@@ -161,8 +170,6 @@ export function PlannerView() {
               </button>
             ))}
           </nav>
-
-          <div ref={setToolbarSlot} className="empty:hidden" />
         </div>
       </div>
 
@@ -183,11 +190,15 @@ export function PlannerView() {
             {!isLoaded ? (
               <p className="text-fg-faint">Loading planner…</p>
             ) : tab === 'dashboard' ? (
-              <div className="flex flex-wrap items-start gap-6">
-                {detailColumn}
-                <div className="flex min-w-[320px] flex-[1.6] flex-col gap-5">
-                  <DashboardView selectedId={selectedId} onSelect={toggleSelected} onNewNode={() => openForm(null)} toolbarSlot={toolbarSlot} sprintRequest={sprintRequest} />
+              <div className="planner-tasks">
+              <div className="planner-tasks-grid">
+                <div className="flex min-w-0 flex-col gap-6">
+                  {/* ponytail: parked above the bins until sprints get their own home. */}
+                  <SprintBox onPick={(sprint) => setSprintRequest((current) => ({ sprint, seq: (current?.seq ?? 0) + 1 }))} />
+                  <DashboardView selectedId={selectedId} onSelect={toggleSelected} onNewNode={() => openForm(null)} onEdit={(node) => openForm(node)} toolbarSlot={toolbarSlot} sprintRequest={sprintRequest} />
                 </div>
+                {detailColumn}
+              </div>
               </div>
             ) : tab === 'clock' ? (
               <SessionHistory />
@@ -201,6 +212,15 @@ export function PlannerView() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+    </div>
+
+      {/* Pinned to the bottom: the Tasks tab's quick-add row (DashboardView portals into the slot). */}
+      {tab === 'dashboard' && (
+        <div className="shrink-0 border-t border-border-subtle bg-bg px-8 pb-4 pt-3">
+          <div ref={setToolbarSlot} className="mx-auto max-w-[980px]" />
+        </div>
+      )}
 
       {isModalOpen && <NewNodeModal initial={editing} defaults={defaults} onSubmit={(input) => void submitForm(input)} onClose={closeForm} />}
     </div>

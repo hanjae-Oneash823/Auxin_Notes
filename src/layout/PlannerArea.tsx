@@ -1,4 +1,5 @@
 import { CalendarCheck } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { SessionPanel } from '../planner/SessionPanel';
 import { SidebarPacket } from './SidebarPacket';
 
@@ -17,20 +18,17 @@ interface PlannerAreaProps {
 export function PlannerArea({ isActive, onToggle }: PlannerAreaProps) {
   return (
     <SidebarPacket>
-      <div
-        className="rounded-tab p-1"
-        style={{ backgroundColor: 'color-mix(in srgb, var(--accent-info) 18%, var(--color-packet-card-bg))' }}
-      >
+      <div className="rounded-tab border border-border-subtle bg-bg-packet-card p-1">
         <button
           type="button"
           onClick={onToggle}
           title="schedule, sessions and routines (⌘P)"
           className={`${ROW_CLASS} ${isActive ? 'bg-border-subtle text-fg-prominent' : 'text-fg-muted'}`}
-          style={{ fontSize: '0.85rem' }}
+          style={{ fontSize: 'var(--font-size-md)' }}
         >
-          <CalendarCheck size={16} style={{ color: 'var(--accent-info)' }} />
+          <CalendarCheck size={ICON_SIZE.lg} style={{ color: 'var(--accent-info)' }} />
           <span className="truncate font-semibold">Planner</span>
-          <span className="ml-auto shrink-0 text-fg-muted" style={{ fontSize: '0.8rem' }}>{PLANNER_SHORTCUT}</span>
+          <span className="ml-auto shrink-0 text-fg-muted" style={{ fontSize: 'var(--font-size-sm)' }}>{PLANNER_SHORTCUT}</span>
         </button>
         <SessionPanel />
       </div>

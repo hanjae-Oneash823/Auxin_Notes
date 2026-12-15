@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { WEEK_TIMELINE_WIDTH_PX } from '../clock/WeekFrame';
-import { ContextMenu, type ContextMenuItem } from '../layout/ContextMenu';
+import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
 import type { Routine } from '../db/queries/planner/types';
 import { ConfirmModal } from './ConfirmModal';
 import { RoutineForm } from './RoutineForm';
@@ -171,9 +171,9 @@ export function RoutinesView() {
     <div className="flex flex-wrap items-start gap-8">
       <div className="flex min-w-[300px] flex-1 flex-col gap-4">
         <div className="flex items-baseline gap-2">
-          <h2 className="font-semibold text-fg-prominent" style={{ fontSize: '0.95rem' }}>Routines</h2>
-          <span className="text-fg-faint tabular-nums" style={{ fontSize: '0.8rem' }}>({liveRoutines.length})</span>
-          <button type="button" onClick={() => setEditing(null)} className="ml-auto text-fg-muted transition-colors duration-panel ease-panel hover:text-fg-prominent" style={{ fontSize: '0.8rem' }}>+ New routine</button>
+          <h2 className="font-semibold text-fg-prominent" style={{ fontSize: 'var(--font-size-md)' }}>Routines</h2>
+          <span className="text-fg-faint tabular-nums" style={{ fontSize: 'var(--font-size-sm)' }}>({liveRoutines.length})</span>
+          <button type="button" onClick={() => setEditing(null)} className="ml-auto text-fg-muted transition-colors duration-panel ease-panel hover:text-fg-prominent" style={{ fontSize: 'var(--font-size-sm)' }}>+ New routine</button>
         </div>
         <RoutineList
           routines={liveRoutines}
@@ -191,7 +191,7 @@ export function RoutinesView() {
         />
         {archivedRoutines.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <button type="button" onClick={() => setIsArchiveOpen((isOpen) => !isOpen)} className="self-start text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent" style={{ fontSize: '0.8rem' }}>
+            <button type="button" onClick={() => setIsArchiveOpen((isOpen) => !isOpen)} className="self-start text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent" style={{ fontSize: 'var(--font-size-sm)' }}>
               {isArchiveOpen ? '▾' : '▸'} Archived ({archivedRoutines.length})
             </button>
             {isArchiveOpen && archivedRoutines.map((routine) => (
@@ -201,7 +201,7 @@ export function RoutinesView() {
                 className="flex items-center gap-3 rounded-tab border border-border-subtle px-3 py-2 opacity-60"
               >
                 <span className="min-w-0 flex-1 truncate text-fg-prominent">{routine.title}</span>
-                <button type="button" onClick={() => void archiveRoutine(routine.id, false)} className="shrink-0 text-fg-muted transition-colors duration-panel ease-panel hover:text-fg-prominent" style={{ fontSize: '0.8rem' }}>Unarchive</button>
+                <button type="button" onClick={() => void archiveRoutine(routine.id, false)} className="shrink-0 text-fg-muted transition-colors duration-panel ease-panel hover:text-fg-prominent" style={{ fontSize: 'var(--font-size-sm)' }}>Unarchive</button>
               </div>
             ))}
           </div>

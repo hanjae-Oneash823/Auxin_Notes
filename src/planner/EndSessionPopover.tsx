@@ -68,7 +68,7 @@ export function EndSessionPopover({ x, y, yAbove, startIso, lastActivityMs, onEn
     <div
       ref={ref}
       className="fixed z-50 w-[220px] border border-border bg-bg p-1.5"
-      style={{ left: Math.max(4, Math.min(x, window.innerWidth - 228)), top, fontSize: '0.8rem' }}
+      style={{ left: Math.max(4, Math.min(x, window.innerWidth - 228)), top, fontSize: 'var(--font-size-sm)' }}
     >
       <button type="button" className={`${ROW} font-semibold text-fg-prominent`} onClick={() => onEnd()}>End now</button>
       {picks.map((pick) => (
@@ -81,7 +81,7 @@ export function EndSessionPopover({ x, y, yAbove, startIso, lastActivityMs, onEn
           if (resolved.isValid) onEnd(resolved.iso);
         }}
       >
-        <span className="text-fg-faint" style={{ fontSize: '0.68rem' }}>I actually stopped at</span>
+        <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>I actually stopped at</span>
         <div className="flex items-center gap-1.5">
           <input
             type="time"
@@ -93,7 +93,7 @@ export function EndSessionPopover({ x, y, yAbove, startIso, lastActivityMs, onEn
             End
           </button>
         </div>
-        <span className={resolved.isValid ? 'text-fg-faint' : 'text-accent-warning'} style={{ fontSize: '0.68rem' }}>
+        <span className={resolved.isValid ? 'text-fg-faint' : 'text-accent-warning'} style={{ fontSize: 'var(--font-size-xs)' }}>
           {resolved.isValid
             ? new Date(resolved.iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })
             : resolved.error}

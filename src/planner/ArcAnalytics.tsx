@@ -18,10 +18,10 @@ function formatMinutes(totalMinutes: number): string {
 function Stat({ label, figure, graphic, caption, isWide = false }: { label: string; figure: string | number; graphic: ReactNode; caption: string; isWide?: boolean }) {
   return (
     <div className="flex min-w-0 flex-col gap-2" style={isWide ? { gridColumn: 'span 2' } : undefined}>
-      <span className="uppercase tracking-wider text-fg-faint" style={{ fontSize: '0.66rem' }}>{label}</span>
-      <span className="font-mono leading-none tabular-nums text-fg-prominent" style={{ fontSize: '1.75rem' }}>{figure}</span>
+      <span className="uppercase tracking-wider text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{label}</span>
+      <span className="font-mono leading-none tabular-nums text-fg-prominent" style={{ fontSize: 'var(--font-size-2xl)' }}>{figure}</span>
       <div className="flex items-center" style={{ height: GRAPHIC_H_PX }}>{graphic}</div>
-      <span className="truncate font-mono text-fg-faint" style={{ fontSize: '0.7rem' }}>{caption}</span>
+      <span className="truncate font-mono text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{caption}</span>
     </div>
   );
 }

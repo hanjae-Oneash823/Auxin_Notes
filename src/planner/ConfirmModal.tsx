@@ -15,9 +15,9 @@ export function ConfirmModal({ title, body, confirmLabel = 'Confirm', isDanger =
         aria-label={title}
         onMouseDown={(event) => event.stopPropagation()}
         className="flex w-[400px] max-w-[92vw] flex-col gap-3 rounded-tab border border-border bg-bg p-4"
-        style={{ fontFamily: 'var(--font-family)', fontSize: '0.85rem' }}
+        style={{ fontFamily: 'var(--font-family)', fontSize: 'var(--font-size-md)' }}
       >
-        <h2 className={`font-semibold ${isDanger ? 'text-accent-link-broken' : 'text-fg-prominent'}`} style={{ fontSize: '0.95rem' }}>{title}</h2>
+        <h2 className={`font-semibold ${isDanger ? 'text-accent-link-broken' : 'text-fg-prominent'}`} style={{ fontSize: 'var(--font-size-md)' }}>{title}</h2>
         <p className="text-fg-muted">{body}</p>
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" onClick={onCancel} className="rounded-tab border border-border-subtle px-3 py-1.5 text-fg-muted transition-colors duration-panel ease-panel hover:text-fg-prominent">Cancel</button>

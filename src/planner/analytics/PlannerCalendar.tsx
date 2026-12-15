@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../../design/icons';
 import { SidebarPacket } from '../../layout/SidebarPacket';
 import { usePlannerStore } from '../plannerStore';
 import { TASK_COLOR, completionsByDay, dateKey, heatColor, monthCells } from './analyticsData';
@@ -65,10 +66,10 @@ export function PlannerCalendar({ isTransparent = false }: { isTransparent?: boo
   const navButton = 'flex items-center px-1 text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent';
 
   return (
-    <SidebarPacket title="Calendar" isTransparent={isTransparent}>
+    <SidebarPacket title={isTransparent ? undefined : "Calendar"} isTransparent={isTransparent}>
       <div className="mx-auto flex flex-col gap-1 pb-2" style={{ width: '100%', maxWidth: MAX_WIDTH_PX }}>
         <div className="mb-2 mt-4 flex items-center justify-between">
-          <button type="button" aria-label="previous month" onClick={() => step(-1)} className={navButton}><CaretLeft size={14} weight="bold" /></button>
+          <button type="button" aria-label="previous month" onClick={() => step(-1)} className={navButton}><CaretLeft size={ICON_SIZE.md} weight="bold" /></button>
           <div className="flex items-center overflow-hidden">
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.span
@@ -80,16 +81,16 @@ export function PlannerCalendar({ isTransparent = false }: { isTransparent?: boo
                 exit="exit"
                 transition={{ duration: 0.16, ease: 'easeInOut' }}
                 className="tracking-[0.2em] text-fg-prominent"
-                style={{ fontSize: '0.8rem' }}
+                style={{ fontSize: 'var(--font-size-sm)' }}
               >
                 {MONTH_NAMES[month]} {year}
               </motion.span>
             </AnimatePresence>
           </div>
-          <button type="button" aria-label="next month" onClick={() => step(1)} className={navButton}><CaretRight size={14} weight="bold" /></button>
+          <button type="button" aria-label="next month" onClick={() => step(1)} className={navButton}><CaretRight size={ICON_SIZE.md} weight="bold" /></button>
         </div>
 
-        <div className="mb-1 grid grid-cols-7 text-center text-fg-faint" style={{ fontSize: '0.62rem' }}>
+        <div className="mb-1 grid grid-cols-7 text-center text-fg-faint" style={{ fontSize: 'var(--font-size-2xs)' }}>
           {WEEKDAY_LABELS.map((label) => <span key={label}>{label}</span>)}
         </div>
 
@@ -123,13 +124,13 @@ export function PlannerCalendar({ isTransparent = false }: { isTransparent?: boo
                   >
                     <span
                       className={data && !isToday ? 'text-fg-prominent' : 'text-fg-faint'}
-                      style={{ fontSize: '0.74rem', lineHeight: 1, color: isToday ? TASK_COLOR : undefined, textShadow: isToday ? `0 0 10px ${TASK_COLOR}88` : undefined }}
+                      style={{ fontSize: 'var(--font-size-xs)', lineHeight: 1, color: isToday ? TASK_COLOR : undefined, textShadow: isToday ? `0 0 10px ${TASK_COLOR}88` : undefined }}
                     >
                       {day}
                     </span>
                     <span
                       className="flex h-4 w-4 items-center justify-center border border-white/20 bg-black/35 text-white/90"
-                      style={{ fontSize: '0.62rem', lineHeight: 1, visibility: data ? 'visible' : 'hidden' }}
+                      style={{ fontSize: 'var(--font-size-2xs)', lineHeight: 1, visibility: data ? 'visible' : 'hidden' }}
                     >
                       {data?.count ?? 0}
                     </span>
@@ -156,9 +157,9 @@ export function PlannerCalendar({ isTransparent = false }: { isTransparent?: boo
             maxWidth: 220,
           }}
         >
-          <div style={{ fontSize: '0.74rem', letterSpacing: '0.12em', color: TASK_COLOR, marginBottom: 4 }}>{tooltip.date}</div>
+          <div style={{ fontSize: 'var(--font-size-xs)', letterSpacing: '0.12em', color: TASK_COLOR, marginBottom: 4 }}>{tooltip.date}</div>
           {tooltip.titles.map((title, index) => (
-            <div key={index} className="truncate whitespace-nowrap text-fg-muted" style={{ fontSize: '0.8rem', lineHeight: 1.4 }}>› {title}</div>
+            <div key={index} className="truncate whitespace-nowrap text-fg-muted" style={{ fontSize: 'var(--font-size-sm)', lineHeight: 1.4 }}>› {title}</div>
           ))}
         </div>,
         document.body,

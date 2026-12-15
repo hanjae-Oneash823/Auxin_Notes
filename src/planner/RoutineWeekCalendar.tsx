@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { darkened } from '../clock/ClockBlockView';
 import { WeekFrame, pct } from '../clock/WeekFrame';
 import { weekDayStarts } from '../clock/weekGeometry';
-import { useHoverTooltip } from '../layout/HoverTooltip';
+import { useHoverTooltip } from '../ui/HoverTooltip';
 import { addMinutesToTime } from './nodeDerived';
 import { layoutDay, timeOfMinutes, type WeekBlock } from './routineWeek';
 

@@ -1,4 +1,5 @@
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 
 const FIXED_COLOR = '#00c4a7';
 const MANUAL_COLOR = '#64c8ff';
@@ -30,12 +31,12 @@ export function RoutineCalendar({ month, onMonthChange, fixed, manual, exception
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <button type="button" aria-label="previous month" onClick={() => shift(-1)} className="text-fg-faint hover:text-fg-prominent"><CaretLeft size={12} /></button>
+        <button type="button" aria-label="previous month" onClick={() => shift(-1)} className="text-fg-faint hover:text-fg-prominent"><CaretLeft size={ICON_SIZE.sm} /></button>
         <span className="text-fg-prominent">{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
-        <button type="button" aria-label="next month" onClick={() => shift(1)} className="text-fg-faint hover:text-fg-prominent"><CaretRight size={12} /></button>
+        <button type="button" aria-label="next month" onClick={() => shift(1)} className="text-fg-faint hover:text-fg-prominent"><CaretRight size={ICON_SIZE.sm} /></button>
       </div>
 
-      <div className="grid grid-cols-7 gap-0.5 text-center" style={{ fontSize: '0.72rem' }}>
+      <div className="grid grid-cols-7 gap-0.5 text-center" style={{ fontSize: 'var(--font-size-xs)' }}>
         {DOW.map((letter, i) => <span key={i} className="text-fg-faint">{letter}</span>)}
         {Array.from({ length: leading }, (_, i) => <span key={`b${i}`} />)}
         {Array.from({ length }, (_, i) => {
@@ -62,7 +63,7 @@ export function RoutineCalendar({ month, onMonthChange, fixed, manual, exception
         })}
       </div>
 
-      <div className="flex gap-3 text-fg-faint" style={{ fontSize: '0.68rem' }}>
+      <div className="flex gap-3 text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
         <span><span style={{ color: FIXED_COLOR }}>■</span> recurring</span>
         <span><span style={{ color: MANUAL_COLOR }}>■</span> manual</span>
         <span><span style={{ color: EXCEPTION_COLOR }}>■</span> skipped</span>

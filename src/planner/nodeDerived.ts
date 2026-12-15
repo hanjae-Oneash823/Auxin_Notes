@@ -89,3 +89,15 @@ export function summarize(node: PlannerNode): string {
   if (node.dueAt) parts.push(`due ${node.dueAt === todayKey() ? 'today' : node.dueAt}`);
   return parts.join(' · ');
 }
+
+const WEEK_DAYS = 7;
+/** A due date as the row shows it: today, tomorrow, a weekday within the week ahead, else "Dec 12". */
+export function dueLabel(due: string, today: string): string {
+  const dayMs = 86_400_000;
+  const days = Math.round((new Date(`${due}T00:00`).getTime() - new Date(`${today}T00:00`).getTime()) / dayMs);
+  const date = new Date(`${due}T00:00`);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days > 1 && days < WEEK_DAYS) return date.toLocaleDateString('en-US', { weekday: 'short' });
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}

@@ -18,7 +18,7 @@ equal(addDays('2026-02-27', 3), '2026-03-02', 'adding days crosses month ends');
 equal(timeOfMinutes(9 * 60 + 5), '09:05', 'minutes format as HH:MM');
 
 const node = (partial: Partial<PlannerNode>): PlannerNode => ({
-  id: 'n', projectId: null, arcId: null, sprintId: null, title: 't', nodeType: 'task', pool: 'hot', sortOrder: null, plannedStartAt: null, dueAt: null,
+  id: 'n', projectId: null, arcId: null, sprintId: null, title: 't', nodeType: 'task', pool: 'later', sortOrder: null, plannedStartAt: null, dueAt: null,
   actualCompletedAt: null, estimatedDurationMinutes: null, importanceLevel: 0, isCompleted: false, isLocked: false, isPinned: false,
   isFrogPinned: false, isRoutine: false, routineId: null, createdAt: '', updatedAt: '', groupIds: [], subTotal: 0, subDone: 0, ...partial,
 });

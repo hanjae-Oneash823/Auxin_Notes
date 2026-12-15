@@ -9,7 +9,7 @@ import { selectActiveSession, useSessionStore } from './sessionStore';
 import { bucketNodes, poolNodes } from './hotLogic';
 
 const SESSION_YELLOW = '#f5c842';
-const PAUSE_BLUE = '#0055ff';
+const LOCATION_BLUE = '#0055ff';
 const PAGE_SIZE = 40;
 const CANDIDATE_LIMIT = 12;
 
@@ -28,45 +28,43 @@ const UNTRACKED_COLOR = '#888888';
 const LINK_BUTTON = 'text-fg-faint hover:text-fg-prominent';
 
 function Heading({ children }: { children: string }) {
-  return <h3 className="font-semibold uppercase tracking-wider text-fg-prominent" style={{ fontSize: '0.8rem' }}>{children}</h3>;
+  return <h3 className="font-semibold uppercase tracking-wider text-fg-prominent" style={{ fontSize: 'var(--font-size-sm)' }}>{children}</h3>;
 }
 
-/** Mycelium's active-session strip: status, location, title, timer, pause/end. */
+/** Mycelium's active-session strip: status, location, title, timer, end. */
 function ActiveStrip({ session, elapsedMs }: { session: WorkSession; elapsedMs: number }) {
-  const { pause, resume, end } = useSessionStore();
-  const isPaused = session.status === 'paused';
+  const { end } = useSessionStore();
   const buttonClass = 'rounded-tab border border-black/30 px-2.5 py-0.5 uppercase tracking-wide hover:bg-black/10';
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-tab px-4 py-2" style={{ background: SESSION_YELLOW, color: isPaused ? PAUSE_BLUE : '#000' }}>
-      <span className="font-semibold uppercase tracking-widest">{isPaused ? '⏸ paused' : '● active'}</span>
-      {session.locationName && <span style={{ color: PAUSE_BLUE }}>@{session.locationName}</span>}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-tab px-4 py-2" style={{ background: SESSION_YELLOW, color: '#000' }}>
+      <span className="font-semibold uppercase tracking-widest">● active</span>
+      {session.locationName && <span style={{ color: LOCATION_BLUE }}>@{session.locationName}</span>}
       <span className="min-w-0 flex-1 truncate text-black/55">{session.title}</span>
-      <span className="font-semibold tabular-nums" style={{ fontSize: '1.1rem' }}>{formatTimer(elapsedMs)}</span>
-      <button type="button" onClick={() => void (isPaused ? resume() : pause())} className={buttonClass}>{isPaused ? 'resume' : 'pause'}</button>
+      <span className="font-semibold tabular-nums" style={{ fontSize: 'var(--font-size-lg)' }}>{formatTimer(elapsedMs)}</span>
       <button type="button" onClick={() => void end('completed')} className={buttonClass}>end</button>
       <button type="button" onClick={() => void end('interrupted')} className={buttonClass} title="end as interrupted">stop</button>
     </div>
   );
 }
 
-/** The live session's node queue: start / finish / skip nodes and pull more in from Hot. */
+/** The live session's node queue: start / finish / skip nodes and pull more in from Now. */
 function SessionQueue({ session }: { session: WorkSession }) {
   const { sessionNodes, addNodes, startNode, finishNode, markIncomplete, returnToQueue, removeNode } = useSessionStore();
   const nodes = usePlannerStore((state) => state.nodes);
   const mine = sessionNodes.filter((node) => node.sessionId === session.id);
   const taken = new Set(mine.map((node) => node.nodeId));
-  const { hot } = bucketNodes(nodes);
-  const candidates = [...poolNodes(nodes, 'grill'), ...hot].filter((node) => !taken.has(node.id) && node.nodeType !== 'event').slice(0, CANDIDATE_LIMIT);
+  const { later } = bucketNodes(nodes);
+  const candidates = [...poolNodes(nodes, 'now'), ...later].filter((node) => !taken.has(node.id) && node.nodeType !== 'event').slice(0, CANDIDATE_LIMIT);
 
   const action = (label: string, run: () => Promise<void>) => (
-    <button key={label} type="button" onClick={() => void run()} className={LINK_BUTTON} style={{ fontSize: '0.72rem' }}>[{label}]</button>
+    <button key={label} type="button" onClick={() => void run()} className={LINK_BUTTON} style={{ fontSize: 'var(--font-size-xs)' }}>[{label}]</button>
   );
 
   return (
     <section className="flex flex-col gap-1.5 rounded-tab border border-border-subtle px-3 py-2.5">
       <Heading>in session</Heading>
-      {mine.length === 0 && <span className="text-fg-faint">Add nodes from Hot to work through them.</span>}
+      {mine.length === 0 && <span className="text-fg-faint">Add tasks from Now to work through them.</span>}
       <AnimatePresence initial={false}>
       {mine.map((node) => {
         const { symbol, color } = NODE_SYMBOL[node.status];
@@ -100,7 +98,7 @@ function SessionQueue({ session }: { session: WorkSession }) {
               type="button"
               onClick={() => void addNodes(session.id, [node.id])}
               className="max-w-[16rem] truncate rounded-tab border border-border-subtle px-2 py-0.5 text-fg-muted hover:border-border-strong hover:text-fg-prominent"
-              style={{ fontSize: '0.74rem' }}
+              style={{ fontSize: 'var(--font-size-xs)' }}
             >
               + {node.title}
             </motion.button>
@@ -143,7 +141,7 @@ function StartSession() {
             </button>
           </span>
         ))}
-        <button type="button" onClick={() => setIsEditing((value) => !value)} className={`${LINK_BUTTON} ml-auto`} style={{ fontSize: '0.72rem' }}>{isEditing ? 'done' : 'edit list'}</button>
+        <button type="button" onClick={() => setIsEditing((value) => !value)} className={`${LINK_BUTTON} ml-auto`} style={{ fontSize: 'var(--font-size-xs)' }}>{isEditing ? 'done' : 'edit list'}</button>
       </div>
       {isEditing && (
         <input
@@ -180,10 +178,10 @@ function LogEntry({ session, nodes }: { session: WorkSession; nodes: readonly Se
         <span className="text-fg-prominent">$</span>
         <span className="shrink-0" style={{ color }}>{session.title}</span>
         <span className="relative -top-0.5 flex-1 border-b border-dashed border-border-default" />
-        <span className="shrink-0 uppercase tracking-widest" style={{ color, fontSize: '0.75rem' }}>{session.status}</span>
+        <span className="shrink-0 uppercase tracking-widest" style={{ color, fontSize: 'var(--font-size-sm)' }}>{session.status}</span>
       </div>
 
-      <div className="flex flex-wrap items-baseline gap-x-2 pl-4 text-fg-muted" style={{ fontSize: '0.78rem' }}>
+      <div className="flex flex-wrap items-baseline gap-x-2 pl-4 text-fg-muted" style={{ fontSize: 'var(--font-size-sm)' }}>
         <span className="text-fg-faint">time</span>
         <span>{session.actualStart ? `${formatClock(session.actualStart)} → ${formatClock(session.actualEnd)}${minutes !== null ? `  (${formatDuration(minutes)})` : ''}` : 'not started'}</span>
         <span className="text-fg-faint">· where</span>
@@ -193,14 +191,14 @@ function LogEntry({ session, nodes }: { session: WorkSession; nodes: readonly Se
       </div>
 
       <div className="flex flex-col pl-4">
-        {nodes.length === 0 && <span className="text-fg-faint" style={{ fontSize: '0.78rem' }}>no nodes</span>}
+        {nodes.length === 0 && <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>no nodes</span>}
         {nodes.map((node) => {
           const { symbol, color: symbolColor } = NODE_SYMBOL[node.status];
           return (
-            <div key={node.nodeId} className="flex items-baseline gap-2" style={{ fontSize: '0.82rem' }}>
+            <div key={node.nodeId} className="flex items-baseline gap-2" style={{ fontSize: 'var(--font-size-sm)' }}>
               <span className="w-3 shrink-0" style={{ color: symbolColor }}>{symbol}</span>
               <span className="min-w-0 flex-1 truncate" style={{ color: node.arcColor ?? UNTRACKED_COLOR, opacity: node.status === 'done' ? 0.6 : 1 }}>{node.title}</span>
-              <span className="shrink-0 text-fg-faint" style={{ fontSize: '0.72rem' }}>{node.totalMinutes === null ? '—' : node.totalMinutes < 1 ? '<1m' : `${Math.round(node.totalMinutes)}m`}</span>
+              <span className="shrink-0 text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{node.totalMinutes === null ? '—' : node.totalMinutes < 1 ? '<1m' : `${Math.round(node.totalMinutes)}m`}</span>
             </div>
           );
         })}
@@ -211,7 +209,7 @@ function LogEntry({ session, nodes }: { session: WorkSession; nodes: readonly Se
         onClick={() => (isConfirming ? void remove(session.id) : setIsConfirming(true))}
         onMouseLeave={() => setIsConfirming(false)}
         className={`self-start pl-4 transition-colors duration-panel ease-panel ${isConfirming ? 'text-accent-link-broken' : 'text-fg-faint hover:text-fg-muted'}`}
-        style={{ fontSize: '0.72rem' }}
+        style={{ fontSize: 'var(--font-size-xs)' }}
       >
         {isConfirming ? 'confirm? [click]' : 'rm session'}
       </button>
@@ -221,7 +219,7 @@ function LogEntry({ session, nodes }: { session: WorkSession; nodes: readonly Se
 
 /** On The Clock: the live session (strip + node queue), the start-session builder, the log and analytics. */
 export function SessionHistory() {
-  const { sessions, sessionNodes, activePauses } = useSessionStore();
+  const { sessions, sessionNodes } = useSessionStore();
   const active = selectActiveSession({ sessions });
   const [nowMs, setNowMs] = useState(Date.now);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -246,7 +244,7 @@ export function SessionHistory() {
         {active && (
           <motion.div key="live" {...COLLAPSE}>
             <div className="flex flex-col gap-5 pb-5">
-              <ActiveStrip session={active} elapsedMs={sessionElapsedMs(active, activePauses, nowMs)} />
+              <ActiveStrip session={active} elapsedMs={sessionElapsedMs(active, nowMs)} />
               <SessionQueue session={active} />
             </div>
           </motion.div>

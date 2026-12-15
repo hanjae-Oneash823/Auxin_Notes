@@ -14,7 +14,7 @@ export interface WeekFlow {
 }
 
 /** The local calendar day of an ISO instant, as YYYY-MM-DD. */
-function localDay(iso: string): string {
+export function localDay(iso: string): string {
   const date = new Date(iso);
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../../design/icons';
 import { getPlannerDb } from '../../db/plannerClient';
 import { arcBreakdown, type ArcMinutes } from '../../db/queries/planner/sessions';
 import { PacketIconButton, SidebarPacket } from '../../layout/SidebarPacket';
@@ -104,19 +105,19 @@ export function SessionHtop() {
       title="Session htop"
       actions={
         <>
-          <PacketIconButton title="previous week" onClick={() => setOffset((value) => value + 1)}><CaretLeft size={12} weight="bold" /></PacketIconButton>
-          <span className="text-fg-faint" style={{ fontSize: '0.68rem' }}>{shortDate(fromDate)}–{shortDate(toDate)}</span>
-          <PacketIconButton title="next week" isDisabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - 1))}><CaretRight size={12} weight="bold" /></PacketIconButton>
+          <PacketIconButton title="previous week" onClick={() => setOffset((value) => value + 1)}><CaretLeft size={ICON_SIZE.sm} weight="bold" /></PacketIconButton>
+          <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{shortDate(fromDate)}–{shortDate(toDate)}</span>
+          <PacketIconButton title="next week" isDisabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - 1))}><CaretRight size={ICON_SIZE.sm} weight="bold" /></PacketIconButton>
         </>
       }
     >
       <div className="px-1.5 pb-2 pt-1">
         {status !== 'ready' || slots.length === 0 ? (
-          <span className="text-fg-faint" style={{ fontSize: '0.78rem' }}>
+          <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
             {status === 'error' ? 'could not load sessions' : status === 'loading' ? 'loading…' : 'no session data'}
           </span>
         ) : (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono" style={{ fontSize: '0.78rem' }}>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono" style={{ fontSize: 'var(--font-size-sm)' }}>
             {slots.map((slot, i) => {
               const isAtRest = slot.fill === slot.target;
               const flicker = isAtRest && slot.fill > 0 ? 1 + (i % 2) : 0;

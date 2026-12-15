@@ -2,7 +2,7 @@ import type Database from '@tauri-apps/plugin-sql';
 import { ulid } from 'ulid';
 import { setNodeCompleted } from './nodes.ts';
 import type {
-  NodeType, SessionNode, SessionNodeStatus, SessionPause, SessionStatus, UserCapacity, WorkLocation, WorkSession,
+  NodeType, SessionNode, SessionNodeStatus, SessionStatus, UserCapacity, WorkLocation, WorkSession,
 } from './types.ts';
 import { nowIso, patchRow, placeholders, type SqlValue } from './util.ts';
 
@@ -104,33 +104,18 @@ export async function startSession(db: Database, sessionId: string): Promise<voi
   );
 }
 
-/** Returns the new pause's id; pass it to resumeSession. */
-export async function pauseSession(db: Database, sessionId: string): Promise<string> {
-  const pauseId = ulid();
-  await db.execute("UPDATE work_sessions SET status = 'paused' WHERE id = ?", [sessionId]);
-  await db.execute("INSERT INTO session_pauses (id, session_id, paused_at, pause_type) VALUES (?, ?, ?, 'manual')", [pauseId, sessionId, nowIso()]);
-  return pauseId;
-}
-
-export async function resumeSession(db: Database, sessionId: string, pauseId: string): Promise<void> {
-  await db.execute("UPDATE work_sessions SET status = 'active' WHERE id = ?", [sessionId]);
-  await db.execute('UPDATE session_pauses SET resumed_at = ? WHERE id = ?', [nowIso(), pauseId]);
-}
-
-/** Ends the session at `endTime` and closes any pause still open. */
+/** Ends the session at `endTime`. */
 export async function endSession(
   db: Database,
   sessionId: string,
   status: 'completed' | 'interrupted',
   endTime: string = nowIso(),
 ): Promise<void> {
-  await db.execute('UPDATE session_pauses SET resumed_at = ? WHERE session_id = ? AND resumed_at IS NULL', [endTime, sessionId]);
   await db.execute('UPDATE work_sessions SET status = ?, actual_end = ? WHERE id = ?', [status, endTime, sessionId]);
 }
 
 /** Ends the session as of `endTime` (which may be in the past — a session
- *  someone forgot to end) and makes everything else agree with it: pauses
- *  after it are dropped, a straddling pause is cut at it, in-progress nodes
+ *  someone forgot to end) and makes everything else agree with it: in-progress nodes
  *  close as incomplete at it (or go back to the queue if they only started
  *  after it), and nodes finished after it are clamped to it. */
 export async function endSessionAt(
@@ -139,9 +124,6 @@ export async function endSessionAt(
   status: 'completed' | 'interrupted',
   endTime: string = nowIso(),
 ): Promise<void> {
-  await db.execute('DELETE FROM session_pauses WHERE session_id = ? AND paused_at >= ?', [sessionId, endTime]);
-  await db.execute('UPDATE session_pauses SET resumed_at = ? WHERE session_id = ? AND resumed_at > ?', [endTime, sessionId, endTime]);
-
   const nodes = await db.select<{ node_id: string; status: string; time_started: string | null; time_finished: string | null }[]>(
     "SELECT node_id, status, time_started, time_finished FROM session_nodes WHERE session_id = ? AND status IN ('in_progress','done')",
     [sessionId],
@@ -163,17 +145,9 @@ export async function setSessionEndTime(db: Database, sessionId: string, endTime
   await patchRow(db, 'work_sessions', sessionId, { actual_end: endTime });
 }
 
-/** Cascades to the session's pauses and node entries. */
+/** Cascades to the session's node entries. */
 export async function deleteSession(db: Database, sessionId: string): Promise<void> {
   await db.execute('DELETE FROM work_sessions WHERE id = ?', [sessionId]);
-}
-
-export async function listPauses(db: Database, sessionId: string): Promise<SessionPause[]> {
-  const rows = await db.select<{ id: string; session_id: string; paused_at: string; resumed_at: string | null; pause_type: SessionPause['pauseType'] }[]>(
-    'SELECT * FROM session_pauses WHERE session_id = ? ORDER BY paused_at ASC',
-    [sessionId],
-  );
-  return rows.map((row) => ({ id: row.id, sessionId: row.session_id, pausedAt: row.paused_at, resumedAt: row.resumed_at, pauseType: row.pause_type }));
 }
 
 // ── Session nodes ─────────────────────────────────────────────────────────────
@@ -254,27 +228,15 @@ export async function addNodesToSession(db: Database, sessionId: string, nodeIds
   }
 }
 
-/** Minutes worked between two instants, minus any completed pauses that overlap them. */
-async function netMinutes(db: Database, sessionId: string, timeStarted: string, timeFinished: string): Promise<number> {
-  const pauses = await db.select<{ paused_at: string; resumed_at: string }[]>(
-    `SELECT paused_at, resumed_at FROM session_pauses
-     WHERE session_id = ? AND paused_at >= ? AND paused_at <= ? AND resumed_at IS NOT NULL`,
-    [sessionId, timeStarted, timeFinished],
-  );
-  const startMs = new Date(timeStarted).getTime();
-  const endMs = new Date(timeFinished).getTime();
-  const pausedMs = pauses.reduce((sum, pause) => {
-    const from = Math.max(new Date(pause.paused_at).getTime(), startMs);
-    const to = Math.min(new Date(pause.resumed_at).getTime(), endMs);
-    return sum + Math.max(0, to - from);
-  }, 0);
-  return Math.max(0, (endMs - startMs - pausedMs) / MINUTE_MS);
+/** Minutes between two instants. */
+function netMinutes(timeStarted: string, timeFinished: string): number {
+  return Math.max(0, (new Date(timeFinished).getTime() - new Date(timeStarted).getTime()) / MINUTE_MS);
 }
 
 async function closeSessionNode(
   db: Database, sessionId: string, nodeId: string, timeStarted: string | null, status: 'done' | 'incomplete', now: string,
 ): Promise<void> {
-  const minutes = timeStarted ? await netMinutes(db, sessionId, timeStarted, now) : 0;
+  const minutes = timeStarted ? netMinutes(timeStarted, now) : 0;
   await db.execute(
     'UPDATE session_nodes SET status = ?, time_finished = ?, total_minutes = ? WHERE session_id = ? AND node_id = ?',
     [status, now, minutes, sessionId, nodeId],

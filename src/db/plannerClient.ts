@@ -9,6 +9,7 @@ import plannerSprintsSql from './migrations/planner/0006_sprints.sql?raw';
 import plannerRoutineArchiveSql from './migrations/planner/0007_routine_archive.sql?raw';
 import plannerIconsSql from './migrations/planner/0008_icons.sql?raw';
 import plannerArcOrderSql from './migrations/planner/0009_arc_order.sql?raw';
+import plannerNowLaterSomedaySql from './migrations/planner/0010_now_later_someday.sql?raw';
 import { stripSqlLineComments } from './client';
 
 let dbInstance: Database | null = null;
@@ -45,7 +46,7 @@ export async function getPlannerDb(vaultRoot: string): Promise<Database> {
 /** Migrations run once each, in order; PRAGMA user_version records how many have been applied (0001 is idempotent, so existing databases at 0 re-run it safely). */
 async function runMigrations(db: Database): Promise<void> {
   const [{ user_version: applied }] = await db.select<{ user_version: number }[]>('PRAGMA user_version');
-  for (const [index, migrationSql] of [plannerInitSql, plannerPoolsSql, plannerFreezerSql, plannerGrillSql, plannerGrillOrderSql, plannerSprintsSql, plannerRoutineArchiveSql, plannerIconsSql, plannerArcOrderSql].entries()) {
+  for (const [index, migrationSql] of [plannerInitSql, plannerPoolsSql, plannerFreezerSql, plannerGrillSql, plannerGrillOrderSql, plannerSprintsSql, plannerRoutineArchiveSql, plannerIconsSql, plannerArcOrderSql, plannerNowLaterSomedaySql].entries()) {
     if (index < applied) continue;
     const statements = stripSqlLineComments(migrationSql)
       .split(';')

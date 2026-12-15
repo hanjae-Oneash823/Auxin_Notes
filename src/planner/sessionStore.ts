@@ -3,10 +3,10 @@ import type Database from '@tauri-apps/plugin-sql';
 import { getPlannerDb } from '../db/plannerClient';
 import {
   addNodesToSession, createLocation, createSession, deleteLocation, deleteSession, endSessionAt, finishNode, listAllSessionNodes,
-  listLocations, listPauses, listRecentSessions, markNodeIncomplete, pauseSession, removeNodeFromSession, resumeSession,
+  listLocations, listRecentSessions, markNodeIncomplete, removeNodeFromSession,
   returnNodeToQueue, startNode, startSession,
 } from '../db/queries/planner/sessions';
-import type { SessionNode, SessionPause, WorkLocation, WorkSession } from '../db/queries/planner/types';
+import type { SessionNode, WorkLocation, WorkSession } from '../db/queries/planner/types';
 import { localDateKey } from '../db/queries/planner/util';
 import { usePlannerStore } from './plannerStore';
 
@@ -18,8 +18,6 @@ interface SessionData {
   sessions: WorkSession[];
   /** Every session's node entries, in one list. */
   sessionNodes: SessionNode[];
-  /** Pauses of the active session only. */
-  activePauses: SessionPause[];
 }
 
 interface SessionState extends SessionData {
@@ -32,8 +30,6 @@ interface SessionState extends SessionData {
 
   /** Creates a session at the location and starts it right away. */
   start: (locationId: string) => Promise<void>;
-  pause: () => Promise<void>;
-  resume: () => Promise<void>;
   /** Ends the session now, or at `endTime` (an ISO instant in the past) for one that was left running. */
   end: (status: 'completed' | 'interrupted', endTime?: string) => Promise<void>;
   remove: (sessionId: string) => Promise<void>;
@@ -51,8 +47,9 @@ interface SessionState extends SessionData {
   removeLocation: (id: string) => Promise<void>;
 }
 
-const EMPTY_DATA: SessionData = { locations: [], sessions: [], sessionNodes: [], activePauses: [] };
+const EMPTY_DATA: SessionData = { locations: [], sessions: [], sessionNodes: [] };
 
+/** 'paused' is legacy (pausing was removed): such a session still counts as live so it can be ended. */
 const isLive = (session: WorkSession): boolean => session.status === 'active' || session.status === 'paused';
 
 export const selectActiveSession = (state: Pick<SessionState, 'sessions'>): WorkSession | null =>
@@ -62,8 +59,7 @@ async function fetchAll(db: Database): Promise<SessionData> {
   const [locations, sessions, sessionNodes] = await Promise.all([
     listLocations(db), listRecentSessions(db, SESSION_LIMIT), listAllSessionNodes(db),
   ]);
-  const active = sessions.find(isLive);
-  return { locations, sessions, sessionNodes, activePauses: active ? await listPauses(db, active.id) : [] };
+  return { locations, sessions, sessionNodes };
 }
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -107,15 +103,6 @@ export const useSessionStore = create<SessionState>((set, get) => {
     start: (locationId) => mutate(async (db) => {
       const session = await createSession(db, locationId, localDateKey());
       await startSession(db, session.id);
-    }),
-    pause: () => mutate(async (db) => {
-      const id = activeId();
-      if (id) await pauseSession(db, id);
-    }),
-    resume: () => mutate(async (db) => {
-      const id = activeId();
-      const openPause = get().activePauses.find((pause) => pause.resumedAt === null);
-      if (id && openPause) await resumeSession(db, id, openPause.id);
     }),
     end: (status, endTime) => mutate(async (db) => {
       const id = activeId();

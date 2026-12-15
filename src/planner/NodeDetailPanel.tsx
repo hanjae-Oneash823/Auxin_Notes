@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ICON_SIZE } from '../design/icons';
 import type { PlannerNode } from '../db/queries/planner/types';
 import { KIND_COLORS, formatMinutes, kindOf, nodeColor, summarize } from './nodeDerived';
 import { usePlannerStore } from './plannerStore';
@@ -8,12 +9,14 @@ interface NodeDetailPanelProps {
   node: PlannerNode;
   onEdit: () => void;
   onClose: () => void;
+  /** Inside an expanded list row: no box and no title line (the row above shows the title). */
+  isInline?: boolean;
 }
 
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-fg-faint" style={{ fontSize: '0.7rem' }}>{label}</span>
+      <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{label}</span>
       {children}
     </div>
   );
@@ -21,7 +24,7 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 
 /** Detail view for one node: hierarchy, times, groups, subtasks and
  *  dependencies (Mycelium's TaskDetailPanel), plus edit / complete / delete. */
-export function NodeDetailPanel({ node, onEdit, onClose }: NodeDetailPanelProps) {
+export function NodeDetailPanel({ node, onEdit, onClose, isInline = false }: NodeDetailPanelProps) {
   const { arcs, projects, sprints, groups, nodes, edges, subTasks } = usePlannerStore();
   const { loadSubTasks, addSubTask, toggleSubTask, setCompleted, removeNode } = usePlannerStore();
   const [draft, setDraft] = useState('');
@@ -51,32 +54,32 @@ export function NodeDetailPanel({ node, onEdit, onClose }: NodeDetailPanelProps)
   }
 
   return (
-    <aside className="flex flex-col gap-3.5 rounded-tab border border-border-subtle p-3.5">
-      <div className="flex items-start gap-2">
+    <aside className={`flex flex-col gap-3.5 ${isInline ? '' : 'rounded-tab border border-border-subtle p-3.5'}`}>
+      {!isInline && <div className="flex items-start gap-2">
         <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: nodeColor(node, arcs) }} />
-        <h3 className="min-w-0 flex-1 font-semibold text-fg-prominent" style={{ fontSize: '0.95rem' }}>{node.title}</h3>
+        <h3 className="min-w-0 flex-1 font-semibold text-fg-prominent" style={{ fontSize: 'var(--font-size-md)' }}>{node.title}</h3>
         <button type="button" aria-label="close details" onClick={onClose} className="text-fg-faint hover:text-fg-prominent">×</button>
-      </div>
+      </div>}
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1" style={{ fontSize: '0.75rem' }}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1" style={{ fontSize: 'var(--font-size-sm)' }}>
         <span className="capitalize" style={{ color: KIND_COLORS[kind] }}>{kind}</span>
         {node.isRoutine && <span className="text-fg-faint">routine</span>}
         {node.importanceLevel === 1 && <span className="text-accent-warning">★ important</span>}
-        {arc && <span className="flex items-center gap-1" style={{ color: arc.colorHex }}><ArcIcon arc={arc} size={12} />{arc.name}</span>}
-        {project && <span className="flex items-center gap-1 text-fg-muted"><ProjectIcon project={project} size={12} />{project.name}</span>}
+        {arc && <span className="flex items-center gap-1" style={{ color: arc.colorHex }}><ArcIcon arc={arc} size={ICON_SIZE.sm} />{arc.name}</span>}
+        {project && <span className="flex items-center gap-1 text-fg-muted"><ProjectIcon project={project} size={ICON_SIZE.sm} />{project.name}</span>}
         {sprint && <span className="text-fg-muted">· sprint {sprint.name}{sprint.status === 'done' ? ' (ended)' : ''}</span>}
       </div>
 
       <Section label="Schedule">
         <span className="text-fg-prominent">{node.plannedStartAt ? `${node.plannedStartAt.slice(0, 10)} · ${summarize(node) || 'any time'}` : summarize(node) || 'Unscheduled'}</span>
-        {node.estimatedDurationMinutes && <span className="text-fg-faint" style={{ fontSize: '0.72rem' }}>estimate {formatMinutes(node.estimatedDurationMinutes)}</span>}
+        {node.estimatedDurationMinutes && <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>estimate {formatMinutes(node.estimatedDurationMinutes)}</span>}
       </Section>
 
       {nodeGroups.length > 0 && (
         <Section label="Groups">
           <div className="flex flex-wrap gap-1.5">
             {nodeGroups.map((group) => (
-              <span key={group.id} className="flex items-center gap-1.5 rounded-tab border border-border-subtle px-2 py-0.5 text-fg-muted" style={{ fontSize: '0.75rem' }}>
+              <span key={group.id} className="flex items-center gap-1.5 rounded-tab border border-border-subtle px-2 py-0.5 text-fg-muted" style={{ fontSize: 'var(--font-size-sm)' }}>
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: group.colorHex }} />
                 {group.name}
               </span>

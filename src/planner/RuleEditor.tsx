@@ -1,4 +1,5 @@
 import { CaretDown, X } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import type { RoutineRuleInput, RuleFreq } from '../db/queries/planner/types';
 import { CHIP_BASE, CHIP_OFF, CHIP_ON, FIELD_CLASS } from './plannerStyles';
 import { Segmented } from './Segmented';
@@ -31,7 +32,7 @@ interface RuleEditorProps {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[3.25rem_1fr] items-center gap-x-2">
-      <span className="text-fg-faint" style={{ fontSize: '0.75rem' }}>{label}</span>
+      <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>{label}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>
     </div>
   );
@@ -50,11 +51,11 @@ export function RuleEditor({ rule, onChange, onRemove, isOpen, onToggle }: RuleE
     <div className="rounded-tab border border-border-subtle bg-bg-packet/40">
       <div className="flex items-center">
         <button type="button" aria-expanded={isOpen} onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left">
-          <CaretDown size={11} className={`shrink-0 text-fg-faint transition-transform duration-panel ease-panel ${isOpen ? '' : '-rotate-90'}`} />
+          <CaretDown size={ICON_SIZE.xs} className={`shrink-0 text-fg-faint transition-transform duration-panel ease-panel ${isOpen ? '' : '-rotate-90'}`} />
           <span className="min-w-0 flex-1 truncate text-fg-prominent">{ruleLabel(rule)}</span>
         </button>
         <button type="button" aria-label="remove rule" title="remove rule" onClick={onRemove} className="mr-2 rounded-tab p-1 text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent">
-          <X size={12} />
+          <X size={ICON_SIZE.sm} />
         </button>
       </div>
       {isOpen && (
@@ -79,7 +80,7 @@ export function RuleEditor({ rule, onChange, onRemove, isOpen, onToggle }: RuleE
                 aria-pressed={rule.days.includes(day)}
                 onClick={() => toggleDay(day)}
                 className={`${CHIP_BASE} py-1 text-center ${rule.days.includes(day) ? CHIP_ON : CHIP_OFF}`}
-                style={{ fontSize: '0.72rem' }}
+                style={{ fontSize: 'var(--font-size-xs)' }}
               >
                 {DAY_SHORT[day].slice(0, 2)}
               </button>

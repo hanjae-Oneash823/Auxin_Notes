@@ -15,7 +15,7 @@ import {
 } from './routines.ts';
 import {
   addNodesToSession, arcBreakdown, createLocation, createSession, deleteSession, endSession, finishNode, generateSessionTitle,
-  getActiveSession, listPauses, listSessionNodes, markNodeIncomplete, pauseSession, resumeSession, startNode, startSession,
+  getActiveSession, listSessionNodes, markNodeIncomplete, startNode, startSession,
 } from './sessions.ts';
 import type { RoutineRuleInput } from './types.ts';
 import { localDateKey } from './util.ts';
@@ -45,6 +45,9 @@ function openDb(): Database {
   sqlite.exec(readFileSync(new URL('../../migrations/planner/0005_grill_order.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../../migrations/planner/0006_sprints.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../../migrations/planner/0007_routine_archive.sql', import.meta.url), 'utf8'));
+  sqlite.exec(readFileSync(new URL('../../migrations/planner/0008_icons.sql', import.meta.url), 'utf8'));
+  sqlite.exec(readFileSync(new URL('../../migrations/planner/0009_arc_order.sql', import.meta.url), 'utf8'));
+  sqlite.exec(readFileSync(new URL('../../migrations/planner/0010_now_later_someday.sql', import.meta.url), 'utf8'));
   sqlite.exec("INSERT INTO planner_groups (id, name, color_hex, sort_order, is_ungrouped, created_at) VALUES ('g-ungrouped', 'ungrouped', '#888', 0, 1, '2026-01-01T00:00:00.000Z')");
   return {
     select: async (sql: string, params: unknown[] = []) => sqlite.prepare(sql).all(...(params as never[])).map((row) => ({ ...row })),
@@ -229,23 +232,37 @@ equal(generateOccurrenceDates({ freq: 'daily', interval: 1 }, '2026-01-01').leng
 {
   const db = openDb();
   const task = await createNode(db, { title: 'Task' });
-  equal(task.pool, 'hot', 'new nodes default to the hot pool');
+  equal(task.pool, 'now', 'new nodes default to the now pool');
   equal((await createNode(db, { title: 'Chosen id', id: 'chosen-id' })).id, 'chosen-id', 'a caller-chosen id is used for the new row');
-  const parked = await createNode(db, { title: 'Parked', pool: 'inbox' });
-  equal(parked.pool, 'inbox', 'a pool can be chosen on create');
-  await updateNode(db, task.id, { pool: 'cold' });
-  equal((await getNode(db, task.id))?.pool, 'cold', 'a pool can be changed');
-  await updateNode(db, task.id, { pool: 'freezer' });
-  equal((await getNode(db, task.id))?.pool, 'freezer', 'the freezer pool is accepted');
-  await updateNode(db, task.id, { pool: 'grill' });
-  equal((await getNode(db, task.id))?.pool, 'grill', 'the grill pool is accepted');
-  const first = await createNode(db, { title: 'First', pool: 'grill' });
-  const second = await createNode(db, { title: 'Second', pool: 'grill' });
+  const parked = await createNode(db, { title: 'Parked', pool: 'someday' });
+  equal(parked.pool, 'someday', 'a pool can be chosen on create');
+  await updateNode(db, task.id, { pool: 'later' });
+  equal((await getNode(db, task.id))?.pool, 'later', 'a pool can be changed');
+  const first = await createNode(db, { title: 'First' });
+  const second = await createNode(db, { title: 'Second' });
   equal([first.sortOrder, second.sortOrder], [null, null], 'a new node has no manual order');
   await setNodeOrder(db, [second.id, first.id]);
   equal([(await getNode(db, second.id))?.sortOrder, (await getNode(db, first.id))?.sortOrder], [1, 2], 'setNodeOrder numbers the ids in the given order');
-  equal((await createNode(db, { title: 'Ranked', pool: 'grill', sortOrder: 7.5 })).sortOrder, 7.5, 'a sort order can be set on create');
-  await throws(() => updateNode(db, task.id, { pool: 'lukewarm' as never }), 'the CHECK rejects an unknown pool');
+  equal((await createNode(db, { title: 'Ranked', sortOrder: 7.5 })).sortOrder, 7.5, 'a sort order can be set on create');
+  await throws(() => updateNode(db, task.id, { pool: 'grill' as never }), 'the CHECK rejects a retired pool');
+}
+
+// 0010: five pools collapse into three; only former Grill tasks keep their ranking.
+{
+  const sqlite = new DatabaseSync(':memory:');
+  const run = (name: string) => sqlite.exec(readFileSync(new URL(`../../migrations/planner/${name}.sql`, import.meta.url), 'utf8'));
+  ['0001_init', '0002_pools', '0003_freezer', '0004_grill', '0005_grill_order', '0006_sprints', '0007_routine_archive', '0008_icons', '0009_arc_order'].forEach(run);
+  const insert = sqlite.prepare("INSERT INTO nodes (id, title, pool, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, '2026-01-01', '2026-01-01')");
+  for (const [pool, order] of [['inbox', null], ['grill', 1], ['hot', 3], ['cold', null], ['freezer', 2]] as const) insert.run(pool, pool, pool, order);
+  run('0010_now_later_someday');
+  const rows = sqlite.prepare('SELECT id, pool, sort_order AS sortOrder FROM nodes ORDER BY id').all().map((row) => ({ ...row }));
+  equal(rows, [
+    { id: 'cold', pool: 'someday', sortOrder: null },
+    { id: 'freezer', pool: 'someday', sortOrder: null },
+    { id: 'grill', pool: 'now', sortOrder: 1 },
+    { id: 'hot', pool: 'later', sortOrder: null },
+    { id: 'inbox', pool: 'now', sortOrder: null },
+  ], 'inbox + grill → now (grill ranked), hot → later, cold + freezer → someday');
 }
 
 // ── routines & node generation ────────────────────────────────────────────────
@@ -324,11 +341,6 @@ equal(generateOccurrenceDates({ freq: 'daily', interval: 1 }, '2026-01-01').leng
   equal((await getActiveSession(db))?.id, session.id, 'the started session is the active one');
 
   await startNode(db, session.id, task.id);
-  const pauseId = await pauseSession(db, session.id);
-  equal((await getActiveSession(db))?.status, 'paused', 'pausing keeps it as the active session');
-  await resumeSession(db, session.id, pauseId);
-  equal((await listPauses(db, session.id))[0].resumedAt !== null, true, 'resume closes the pause');
-
   await finishNode(db, session.id, task.id);
   const [finished] = await listSessionNodes(db, session.id);
   equal([finished.status, (finished.totalMinutes ?? -1) >= 0, finished.arcName], ['done', true, 'Thesis'], 'finishing records minutes and keeps the arc');

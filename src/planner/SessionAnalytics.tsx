@@ -12,7 +12,7 @@ const bucketIndex = (minutes: number) => Math.min(BUCKETS.length - 1, Math.max(0
 interface ArcRow { name: string; color: string; minutes: number; nodeIds: Set<string> }
 
 function Heading({ children }: { children: string }) {
-  return <h4 className="uppercase tracking-wider text-fg-faint" style={{ fontSize: '0.68rem' }}>{children}</h4>;
+  return <h4 className="uppercase tracking-wider text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{children}</h4>;
 }
 
 function Bar({ fraction, color }: { fraction: number; color: string }) {
@@ -60,7 +60,7 @@ export function SessionAnalytics({ sessions, sessionNodes }: { sessions: readonl
           <div key={name} className="flex items-center gap-2">
             <span className="w-20 shrink-0 truncate text-fg-muted">{name}</span>
             <Bar fraction={minutes / maxLocation} color={ACCENT} />
-            <span className="w-16 shrink-0 text-right text-fg-faint" style={{ fontSize: '0.72rem' }}>{formatDuration(minutes)}</span>
+            <span className="w-16 shrink-0 text-right text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{formatDuration(minutes)}</span>
           </div>
         ))}
       </section>
@@ -71,7 +71,7 @@ export function SessionAnalytics({ sessions, sessionNodes }: { sessions: readonl
           <div key={arc.name} className="flex items-center gap-2">
             <span className="w-24 shrink-0 truncate" style={{ color: arc.color }}>{arc.name}</span>
             <Bar fraction={arc.minutes / maxArc} color={arc.color} />
-            <span className="w-24 shrink-0 text-right text-fg-faint" style={{ fontSize: '0.72rem' }}>{formatDuration(arc.minutes)} · {arc.nodeIds.size}</span>
+            <span className="w-24 shrink-0 text-right text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{formatDuration(arc.minutes)} · {arc.nodeIds.size}</span>
           </div>
         ))}
       </section>
@@ -82,7 +82,7 @@ export function SessionAnalytics({ sessions, sessionNodes }: { sessions: readonl
           {BUCKETS.map((label, index) => (
             <div key={label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
               <div className="w-full rounded-row" style={{ height: `${(counts[index] / maxCount) * 100}%`, minHeight: counts[index] ? 4 : 0, background: ACCENT }} />
-              <span className="text-fg-faint" style={{ fontSize: '0.65rem' }}>{label}</span>
+              <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-2xs)' }}>{label}</span>
             </div>
           ))}
         </div>

@@ -1,24 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, Reorder, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, PersonSimpleRun } from '@phosphor-icons/react';
-import { ContextMenu } from '../layout/ContextMenu';
+import { ICON_SIZE } from '../design/icons';
+import { ContextMenu } from '../ui/ContextMenu';
 import type { Sprint } from '../db/queries/planner/types';
-import { ProgressRing } from './ProgressRing';
-import { RunnerFigure } from './RunnerFigure';
 import { usePlannerStore } from './plannerStore';
 import { PlannerSelect, type SelectGroup } from './PlannerSelect';
-import { FIELD_CLASS } from './plannerStyles';
-import { SPRINT_SOFT_LIMIT, activeSprints, scopeFromValue, sprintColor, sprintProgress } from './sprintDerived';
+import { CARD_DRAG_BACKGROUND, CARD_SURFACE_CLASS, FIELD_CLASS, TWO_UP_GRID_STYLE } from './plannerStyles';
+import { SPRINT_SOFT_LIMIT, activeSprints, scopeFromValue, sprintColor } from './sprintDerived';
+import { sprintAgeDays, sprintOpenTrend } from './sprintTrend';
+import { Sparkline } from './Sparkline';
+import { todayKey } from './nodeDerived';
 
 /** How long the end-sprint celebration plays before the sprint is actually ended and its row collapses. */
 const END_CELEBRATION_MS = 750;
-/** The runner beside each card runs faster the more of the sprint is done. */
-/** Seconds per stride at 0% and at 100% progress. */
-const SLOWEST_CYCLE_S = 1.2;
-const FASTEST_CYCLE_S = 0.45;
-const strideSeconds = (progress: number): number => SLOWEST_CYCLE_S + (FASTEST_CYCLE_S - SLOWEST_CYCLE_S) * progress;
-/** The big rank numbers to the left of each card. */
-const RANK_FONT_REM = 1.7;
+
+/** `ids` with `id` moved to position `index`. */
+const moveTo = (ids: readonly string[], id: string, index: number): string[] => {
+  const rest = ids.filter((candidate) => candidate !== id);
+  return [...rest.slice(0, index), id, ...rest.slice(index)];
+};
 
 interface SprintBoxProps {
   /** Called when a sprint's name is clicked, to start typing a task into it. */
@@ -40,13 +41,22 @@ export function SprintBox({ onPick }: SprintBoxProps) {
   useEffect(() => () => window.clearTimeout(endTimer.current), []);
 
   const active = activeSprints(sprints);
+  const today = todayKey();
   const activeKey = active.map((sprint) => sprint.id).join();
-  /** The ranking as shown: follows the drag while it is under way, and the saved order otherwise. */
+  /** The ranking as shown: updated as soon as a card is dropped, and the saved order otherwise. */
   const [order, setOrder] = useState<string[]>(() => active.map((sprint) => sprint.id));
   useEffect(() => setOrder(activeKey ? activeKey.split(',') : []), [activeKey]);
   const shown = [...order.filter((id) => active.some((sprint) => sprint.id === id)), ...active.map((sprint) => sprint.id).filter((id) => !order.includes(id))];
-  const saveOrder = () => {
-    if (shown.join() !== activeKey) void reorderSprints(shown);
+  /** Drops the dragged card onto the slot of whichever other card is under the pointer. */
+  const dropAt = (draggedId: string, point: { x: number; y: number }) => {
+    const target = document
+      .elementsFromPoint(point.x - window.scrollX, point.y - window.scrollY)
+      .map((element) => element.closest<HTMLElement>('[data-sprint-id]')?.dataset.sprintId)
+      .find((id) => id && id !== draggedId);
+    if (!target) return;
+    const next = moveTo(shown, draggedId, shown.indexOf(target));
+    setOrder(next);
+    void reorderSprints(next);
   };
   const scopeLabel = (sprint: Sprint) =>
     projects.find((project) => project.id === sprint.projectId)?.name ?? arcs.find((arc) => arc.id === sprint.arcId)?.name ?? null;
@@ -73,7 +83,7 @@ export function SprintBox({ onPick }: SprintBoxProps) {
     if (name && name !== sprint.name) void renameSprint(sprint.id, name);
   }
 
-  /** Fills the bar and pops a check where the rank number was, then ends the sprint so the row collapses away. */
+  /** Fills the bar and pops a check in place of the runner, then ends the sprint so the row collapses away. */
   function end(sprint: Sprint) {
     if (endingId) return;
     if (shouldReduceMotion) {
@@ -97,23 +107,23 @@ export function SprintBox({ onPick }: SprintBoxProps) {
   }
 
   return (
-    <section data-keep-selection className="flex flex-col gap-1.5 rounded-tab border border-border-subtle p-3.5">
+    <section data-keep-selection className="flex flex-col gap-1.5 px-3.5 pt-3.5">
       <header className="flex items-center gap-2 px-1 pb-1">
-        <PersonSimpleRun size={16} weight="bold" className="text-fg-prominent" />
-        <h3 className="font-semibold text-fg-prominent" style={{ fontSize: '0.95rem' }}>Sprints</h3>
-        <span className="text-fg-faint tabular-nums" style={{ fontSize: '0.8rem' }}>({active.length})</span>
+        <PersonSimpleRun size={ICON_SIZE.lg} weight="bold" className="text-fg-prominent" />
+        <h3 className="font-semibold text-fg-prominent" style={{ fontSize: 'var(--font-size-md)' }}>Sprints</h3>
+        <span className="text-fg-faint tabular-nums" style={{ fontSize: 'var(--font-size-sm)' }}>({active.length})</span>
         <button
           type="button"
           onClick={() => setIsAdding((value) => !value)}
           className="ml-auto text-fg-muted transition-colors duration-panel ease-panel hover:text-fg-prominent"
-          style={{ fontSize: '0.8rem' }}
+          style={{ fontSize: 'var(--font-size-sm)' }}
         >
           + New sprint
         </button>
       </header>
 
       {active.length > SPRINT_SOFT_LIMIT && (
-        <p role="status" className="px-1 text-accent-warning" style={{ fontSize: '0.75rem' }}>
+        <p role="status" className="px-1 text-accent-warning" style={{ fontSize: 'var(--font-size-sm)' }}>
           {active.length} active sprints. Past {SPRINT_SOFT_LIMIT}, none of them stands out; consider ending some.
         </p>
       )}
@@ -138,55 +148,36 @@ export function SprintBox({ onPick }: SprintBoxProps) {
 
       {active.length === 0 && !isAdding && <p className="px-1 py-3 text-center text-fg-faint">No active sprints. Start one for a short-term theme.</p>}
 
-      <Reorder.Group as="div" axis="y" values={shown} onReorder={setOrder} className="flex flex-col">
-      <AnimatePresence initial={false}>
-        {shown.map((id, index) => {
+      <div className="grid gap-1.5" style={TWO_UP_GRID_STYLE}>
+      <AnimatePresence initial={false} mode="popLayout">
+        {shown.map((id) => {
           const sprint = active.find((candidate) => candidate.id === id);
           if (!sprint) return null;
-          const { done, total } = sprintProgress(nodes, sprint.id);
           const color = sprintColor(sprint, arcs);
           const scopeName = scopeLabel(sprint);
           const isEnding = endingId === sprint.id;
-          const fraction = isEnding ? 1 : total === 0 ? 0 : done / total;
           return (
-            <Reorder.Item
-              as="div"
+            <motion.div
               key={sprint.id}
-              value={sprint.id}
+              data-sprint-id={sprint.id}
               layout="position"
-              onDragEnd={saveOrder}
+              drag
+              dragSnapToOrigin
+              dragElastic={0.2}
+              onDragEnd={(_, info) => dropAt(sprint.id, info.point)}
               onContextMenu={(event: React.MouseEvent) => {
                 event.preventDefault();
                 setMenu({ x: event.clientX, y: event.clientY, sprint });
               }}
-              whileDrag={{ scale: 1.02, backgroundColor: 'var(--color-bg)', cursor: 'grabbing' }}
-              exit={{ height: 0, opacity: 0, x: 28, transition: { duration: 0.28, ease: 'easeIn' } }}
-              className="cursor-grab overflow-hidden rounded-tab"
+              whileDrag={{ scale: 1.03, zIndex: 10, backgroundColor: CARD_DRAG_BACKGROUND, cursor: 'grabbing' }}
+              exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.28, ease: 'easeIn' } }}
+              className={`cursor-grab overflow-hidden ${CARD_SURFACE_CLASS}`}
             >
               <div
-                className="group relative grid grid-cols-[2rem_36px_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-tab px-1.5 py-1.5 transition-colors duration-panel ease-panel hover:bg-border-subtle"
+                className="group relative flex h-full flex-col gap-1.5 rounded-[6px] px-3 py-2.5 transition-colors duration-panel ease-panel hover:bg-border-subtle"
                 style={isEnding ? { background: `color-mix(in srgb, ${color} 18%, transparent)` } : undefined}
               >
-                <span aria-hidden className="relative flex w-8 shrink-0 items-center justify-center font-mono font-semibold leading-none tabular-nums" style={{ fontSize: `${RANK_FONT_REM}rem`, color }}>
-                  {isEnding ? (
-                    <>
-                      <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: [0, 1.4, 1], rotate: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }} className="inline-flex" style={{ color }}>
-                        <Check size={26} weight="bold" />
-                      </motion.span>
-                      <motion.span
-                        className="pointer-events-none absolute inset-0 rounded-full border-2"
-                        style={{ borderColor: color }}
-                        initial={{ scale: 0.6, opacity: 0.8 }}
-                        animate={{ scale: 1.8, opacity: 0 }}
-                        transition={{ duration: 0.6, ease: 'easeOut' }}
-                      />
-                    </>
-                  ) : (
-                    index + 1
-                  )}
-                </span>
-                <RunnerFigure color={color} cycleSeconds={strideSeconds(fraction)} />
-                <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex min-w-0 flex-col gap-0.5 leading-tight">
                   {renaming?.id === sprint.id ? (
                     <input
                       autoFocus
@@ -213,18 +204,35 @@ export function SprintBox({ onPick }: SprintBoxProps) {
                       {sprint.name}
                     </button>
                   )}
-                  <span className="min-w-0 truncate text-fg-faint" style={{ fontSize: '0.72rem' }}>{scopeName ?? 'Standalone'}</span>
+                  <span className="min-w-0 truncate text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>{scopeName ?? 'Standalone'}</span>
                 </div>
-                <span className="flex w-[4.75rem] items-center justify-end gap-3">
-                  <ProgressRing fraction={fraction} color={color} label={`${sprint.name} progress`} value={done} max={total} isGlowing={isEnding} />
-                  <span className="text-fg-faint tabular-nums" style={{ fontSize: '0.75rem' }}>{done}/{total}</span>
-                </span>
+                {isEnding ? (
+                  <span aria-hidden className="relative flex h-5 w-full items-center justify-center" style={{ color }}>
+                    <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: [0, 1.4, 1], rotate: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }} className="inline-flex">
+                      <Check size={ICON_SIZE.lg} weight="bold" />
+                    </motion.span>
+                    <motion.span
+                      className="pointer-events-none absolute h-6 w-6 rounded-full border-2"
+                      style={{ borderColor: color }}
+                      initial={{ scale: 0.6, opacity: 0.8 }}
+                      animate={{ scale: 1.8, opacity: 0 }}
+                      transition={{ duration: 0.6, ease: 'easeOut' }}
+                    />
+                  </span>
+                ) : (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 basis-[70%]">
+                    <Sparkline series={[{ values: sprintOpenTrend(nodes, sprint, today), color }]} height={20} label={`Open tasks per day in ${sprint.name}`} />
+                  </div>
+                  <span className="shrink-0 bg-[#d4d4d4] px-1 py-px font-medium leading-tight text-black tabular-nums" style={{ fontSize: 'var(--font-size-xs)' }}>day {sprintAgeDays(sprint, today)}</span>
+                </div>
+                )}
               </div>
-            </Reorder.Item>
+            </motion.div>
           );
         })}
       </AnimatePresence>
-      </Reorder.Group>
+      </div>
 
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} items={[

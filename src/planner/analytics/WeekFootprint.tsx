@@ -54,7 +54,7 @@ export function WeekFootprint({ isTransparent = false }: { isTransparent?: boole
   );
 
   return (
-    <SidebarPacket title="7-day history" isTransparent={isTransparent}>
+    <SidebarPacket title={isTransparent ? undefined : "7-day history"} isTransparent={isTransparent}>
       <div className="flex flex-col gap-1 px-1.5 pb-1.5">
         <div style={{ width: CHART_WIDTH, height: CHART_HEIGHT_PX, margin: '0 auto' }}>
           <ResponsiveContainer width="100%" height="100%" initialDimension={INITIAL_DIMENSION}>
@@ -95,7 +95,7 @@ export function WeekFootprint({ isTransparent = false }: { isTransparent?: boole
                   const sessionMins = payload.find((item) => item.dataKey === 'sessionMins')?.value as number | undefined;
                   const eventMins = payload.find((item) => item.dataKey === 'eventMins')?.value as number | undefined;
                   return (
-                    <div className="flex flex-col gap-0.5 border px-2.5 py-1 text-fg-prominent" style={{ background: '#0d0d0d', borderColor: 'rgba(255,255,255,0.15)', fontSize: '0.78rem' }}>
+                    <div className="flex flex-col gap-0.5 border px-2.5 py-1 text-fg-prominent" style={{ background: '#0d0d0d', borderColor: 'rgba(255,255,255,0.15)', fontSize: 'var(--font-size-sm)' }}>
                       <span>{label} · <span style={{ color: TASK_COLOR }}>{count} tasks</span></span>
                       {sessionMins != null && sessionMins > 0 && <span style={{ color: SESSION_COLOR }}>{formatMinutes(sessionMins)} session</span>}
                       {eventMins != null && eventMins > 0 && <span style={{ color: EVENT_MINUTES_COLOR }}>{formatMinutes(eventMins)} events</span>}

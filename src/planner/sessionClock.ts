@@ -1,23 +1,18 @@
-import type { SessionNode, SessionPause, WorkSession } from '../db/queries/planner/types';
+import type { SessionNode, WorkSession } from '../db/queries/planner/types';
 
 const MINUTE_MS = 60_000;
 /** A live session running this long prompts "did you stop earlier?". */
 export const LONG_SESSION_MS = 8 * 60 * MINUTE_MS;
 
-/** Time worked in a session: wall time minus pauses (an open pause counts up to now / the end). */
-export function sessionElapsedMs(session: Pick<WorkSession, 'actualStart' | 'actualEnd'>, pauses: readonly SessionPause[], nowMs: number): number {
+/** Time in a session: start to its end, or to now while it runs. */
+export function sessionElapsedMs(session: Pick<WorkSession, 'actualStart' | 'actualEnd'>, nowMs: number): number {
   if (!session.actualStart) return 0;
   const startMs = Date.parse(session.actualStart);
   const endMs = session.actualEnd ? Date.parse(session.actualEnd) : nowMs;
-  const pausedMs = pauses.reduce((sum, pause) => {
-    const from = Date.parse(pause.pausedAt);
-    const to = pause.resumedAt ? Date.parse(pause.resumedAt) : endMs;
-    return sum + Math.max(0, Math.min(to, endMs) - from);
-  }, 0);
-  return Math.max(0, endMs - startMs - pausedMs);
+  return Math.max(0, endMs - startMs);
 }
 
-/** Length of a finished session, start to end, in whole minutes (the history view ignores pauses, like Mycelium). */
+/** Length of a finished session, start to end, in whole minutes (like Mycelium). */
 export function sessionSpanMinutes(session: Pick<WorkSession, 'actualStart' | 'actualEnd'>): number | null {
   if (!session.actualStart || !session.actualEnd) return null;
   return Math.max(0, Math.round((Date.parse(session.actualEnd) - Date.parse(session.actualStart)) / MINUTE_MS));
@@ -67,12 +62,11 @@ export function resolveEndTime(hhmm: string, startIso: string, nowMs: number): E
   return { isValid: true, iso: candidate.toISOString() };
 }
 
-/** The latest recorded moment of work in a session — node starts/finishes and
- *  pause edges — as a suggestion for when the user really stopped. */
-export function lastActivityMs(nodes: readonly Pick<SessionNode, 'timeStarted' | 'timeFinished'>[], pauses: readonly SessionPause[]): number | null {
-  const stamps = [
-    ...nodes.flatMap((node) => [node.timeStarted, node.timeFinished]),
-    ...pauses.flatMap((pause) => [pause.pausedAt, pause.resumedAt]),
-  ].flatMap((iso) => (iso ? [Date.parse(iso)] : []));
+/** The latest recorded moment of work in a session — node starts and
+ *  finishes — as a suggestion for when the user really stopped. */
+export function lastActivityMs(nodes: readonly Pick<SessionNode, 'timeStarted' | 'timeFinished'>[]): number | null {
+  const stamps = nodes
+    .flatMap((node) => [node.timeStarted, node.timeFinished])
+    .flatMap((iso) => (iso ? [Date.parse(iso)] : []));
   return stamps.length > 0 ? Math.max(...stamps) : null;
 }

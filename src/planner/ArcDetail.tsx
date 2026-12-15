@@ -88,7 +88,7 @@ export function ArcDetail({ arc, projects, sprints, nodes, onEditArc, onArcStatu
               onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
               aria-label="Arc name"
               className="min-w-0 flex-1 bg-transparent font-semibold text-fg-prominent outline-none"
-              style={{ fontSize: '1.6rem', lineHeight: 1.2 }}
+              style={{ fontSize: 'var(--font-size-2xl)', lineHeight: 1.2 }}
             />
             <div className="flex shrink-0 items-center gap-1.5">
               <ColorDots isCollapsible value={arc.colorHex} onChange={(colorHex) => onEditArc({ colorHex })} />
@@ -96,7 +96,7 @@ export function ArcDetail({ arc, projects, sprints, nodes, onEditArc, onArcStatu
               <button type="button" onClick={onDeleteArc} className="flex h-7 items-center rounded-tab px-2 text-fg-faint transition-colors duration-panel ease-panel hover:bg-border-subtle hover:text-accent-link-broken">Delete</button>
             </div>
           </div>
-          <div className="text-fg-faint" style={{ fontSize: '0.78rem', lineHeight: 1.35 }}>
+          <div className="text-fg-faint" style={{ fontSize: 'var(--font-size-sm)', lineHeight: 1.35 }}>
             <p>{startedLine}</p>
             <p>{activityLine}</p>
           </div>
