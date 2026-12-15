@@ -11,6 +11,8 @@ import { DOC_EXTENSION, docSearchableText, parseDocFile } from './docTypes';
 import { countWords, parseInlineTags, parseLinks } from './parseLinksAndTags';
 import { pathQualifiedTarget, resolveLinkTarget } from './aliasResolution';
 import type { ParsedNote } from './types';
+import { removeLabFile, syncLabFile } from '../lab/labIndex';
+import { isLabPath } from '../lab/labFormat';
 
 /** Non-cryptographic hash, fast, sufficient for "did this file's bytes change." */
 function hashContent(text: string): string {
@@ -166,6 +168,13 @@ async function syncRawContent(
   raw: string,
   knownId?: string,
 ): Promise<void> {
+  // Lab files are indexed only for the Lab notebook view, never as notes (see db/migrations/lab/0001_lab.sql).
+  const relativePath = toRelativePath(vaultRoot, absolutePath);
+  if (isLabPath(relativePath)) {
+    await syncLabFile(db, relativePath, raw);
+    return;
+  }
+
   if (absolutePath.endsWith(CANVAS_EXTENSION)) {
     let note: ParsedNote;
     try {
@@ -204,6 +213,10 @@ async function syncRawContent(
 export async function syncRemoved(vaultRoot: string, absolutePath: string): Promise<void> {
   const db = await getDb(vaultRoot);
   const relativePath = toRelativePath(vaultRoot, absolutePath);
+  if (isLabPath(relativePath)) {
+    await removeLabFile(db, relativePath);
+    return;
+  }
   await db.execute('UPDATE notes SET is_deleted = 1 WHERE path = ?', [relativePath]);
 }
 

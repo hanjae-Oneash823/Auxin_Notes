@@ -3,6 +3,8 @@ import type Database from '@tauri-apps/plugin-sql';
 import { getDb } from '../db/client';
 import { syncFile, toRelativePath } from './syncEngine';
 import type { VaultFile } from './types';
+import { isLabPath } from '../lab/labFormat';
+import { listLabFileSyncTimes, removeLabFile } from '../lab/labIndex';
 
 interface IndexedNoteRow {
   path: string;
@@ -52,6 +54,7 @@ export async function reconcileVault(vaultRoot: string): Promise<void> {
   );
   const indexedByPath = new Map(indexed.map((row) => [row.path, row]));
   const migrated = await isFrontmatterMigrated(db);
+  const labSyncedAt = await listLabFileSyncTimes(db);
 
   const diskPaths = new Set<string>();
   for (const file of diskFiles) {
@@ -68,11 +71,20 @@ export async function reconcileVault(vaultRoot: string): Promise<void> {
     }
   }
 
+  for (const labPath of labSyncedAt.keys()) {
+    if (!diskPaths.has(labPath)) await removeLabFile(db, labPath);
+  }
+
   for (const file of diskFiles) {
     const relativePath = toRelativePath(vaultRoot, file.path);
+    if (isLabPath(relativePath)) {
+      const syncedAt = labSyncedAt.get(relativePath);
+      if (syncedAt === undefined || file.modified_ms > syncedAt) await syncFile(vaultRoot, file.path);
+      continue;
+    }
     const existing = indexedByPath.get(relativePath);
     const needsResync =
-      !migrated || !existing || existing.is_deleted === 1 || file.modifiedMs > existing.synced_at_ms;
+      !migrated || !existing || existing.is_deleted === 1 || file.modified_ms > existing.synced_at_ms;
 
     if (needsResync) {
       await syncFile(vaultRoot, file.path);
@@ -99,6 +111,7 @@ export async function rebuildIndex(vaultRoot: string): Promise<void> {
   await db.execute('DELETE FROM notes_fts');
   await db.execute('DELETE FROM note_aliases');
   await db.execute('DELETE FROM properties');
+  await db.execute('DELETE FROM lab_files');
 
   const diskFiles = await invoke<VaultFile[]>('list_vault_files', { root: vaultRoot });
   for (const file of diskFiles) {

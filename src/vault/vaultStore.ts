@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { reconcileVault } from './reconcile';
 import { syncFile, syncRemoved } from './syncEngine';
+import { backfillRagIndex, queueRagIndex, queueRagRemove } from '../rag/ragIndex';
 import { getAppConfig, patchAppConfig } from '../app/appConfig';
 
 interface VaultChangeEvent {
@@ -42,6 +43,10 @@ async function processChangeBatch(vaultRoot: string, events: VaultChangeEvent[])
 
   await Promise.all(removed.map((event) => syncRemoved(vaultRoot, event.path)));
   await Promise.all(rest.map((event) => syncFile(vaultRoot, event.path)));
+
+  // The RAG index updates in the background, one file at a time (rag/ragIndex.ts).
+  removed.forEach((event) => queueRagRemove(vaultRoot, event.path));
+  rest.forEach((event) => queueRagIndex(vaultRoot, event.path, Date.now()));
 }
 
 export const useVaultStore = create<VaultState>((set, get) => ({
@@ -68,6 +73,8 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       // at build time (see allow_vault_asset_access's own doc comment).
       await invoke('allow_vault_asset_access', { path });
       await reconcileVault(path);
+      // Not awaited: the first run downloads the embedding model and embeds the whole vault.
+      void backfillRagIndex(path).catch((error: unknown) => console.error('[rag] backfill failed:', error));
 
       if (unlistenChange) {
         unlistenChange();

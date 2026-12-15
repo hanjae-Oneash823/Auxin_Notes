@@ -29,8 +29,9 @@ export interface ParsedLink {
   position: number;
 }
 
+/** Raw shape of `list_vault_files` (Rust `VaultFile`) — serde leaves the keys snake_case. */
 export interface VaultFile {
   path: string;
-  modifiedMs: number;
+  modified_ms: number;
   size: number;
 }
