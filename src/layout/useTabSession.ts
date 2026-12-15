@@ -3,8 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getAppConfig } from '../app/appConfig';
 import { getDb } from '../db/client';
 import { getSavedWorkspaces, setSavedWorkspaces, type SavedWorkspaces } from '../db/queries/workspaces';
-import { HOME_TAB_ID } from './TabBar';
-import { DEFAULT_WORKSPACE, type Workspace } from './workspaces';
+import { AGENT_TAB_ID, DEFAULT_WORKSPACE, HOME_TAB_ID, type Workspace } from './workspaces';
 
 /** Wait for tab changes to settle (rapid open/close/reorder) before writing
  *  the config file. */
@@ -121,11 +120,12 @@ export function useTabSession({
 
       const restored = saved.workspaces.map((w): Workspace => {
         const tabs = w.tabs.map(toAbsolute).filter((path) => surviving.has(path));
-        const active = w.active ? toAbsolute(w.active) : null;
+        const activePath = w.active ? toAbsolute(w.active) : null;
+        const active = activePath && tabs.includes(activePath) ? activePath : HOME_TAB_ID;
         return {
           name: w.name,
           tabs: [HOME_TAB_ID, ...tabs],
-          active: active && tabs.includes(active) ? active : HOME_TAB_ID,
+          active: w.active === AGENT_TAB_ID ? AGENT_TAB_ID : active,
           color: w.color ?? null,
           flagged: (w.flagged ?? []).map(toAbsolute).filter((path) => tabs.includes(path)),
         };

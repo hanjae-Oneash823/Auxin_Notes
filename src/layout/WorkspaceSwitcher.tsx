@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CaretLeft, CaretRight, Plus, Trash } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { DEFAULT_WORKSPACE, WORKSPACE_COLORS, workspaceTint } from './workspaces';
 import { PacketIconButton, SidebarPacket } from './SidebarPacket';
 
@@ -131,7 +132,7 @@ export function WorkspaceSwitcher({
   return (
     <SidebarPacket>
       <div
-        className="rounded-tab bg-bg-packet-card px-1 py-1 transition-colors duration-panel ease-panel"
+        className="rounded-[7px] border border-border-subtle bg-bg-packet-card px-1 py-1 transition-colors duration-panel ease-panel"
         style={{ backgroundColor: workspaceTint(colors[current]) }}
       >
         <div className="grid grid-cols-[1fr_auto_1fr] items-center">
@@ -142,7 +143,7 @@ export function WorkspaceSwitcher({
                 isDisabled={isDefault}
                 onClick={() => onDelete(current)}
               >
-                <Trash size={14} />
+                <Trash size={ICON_SIZE.md} />
               </PacketIconButton>
             )}
           </div>
@@ -241,7 +242,7 @@ export function WorkspaceSwitcher({
                   setEditing('create');
                 }}
               >
-                <Plus size={14} />
+                <Plus size={ICON_SIZE.md} />
               </PacketIconButton>
             )}
           </div>
@@ -249,10 +250,10 @@ export function WorkspaceSwitcher({
         <div className="flex h-7 items-center gap-0.5">
           {names.length > 1 && !isEditing && (
             <PacketIconButton title="previous workspace (Cmd+Left)" onClick={() => onStep(-1)}>
-              <CaretLeft size={14} />
+              <CaretLeft size={ICON_SIZE.md} />
             </PacketIconButton>
           )}
-          <div className="relative h-full min-w-0 flex-1 overflow-hidden text-center" style={{ fontSize: '0.85rem' }}>
+          <div className="relative h-full min-w-0 flex-1 overflow-hidden text-center" style={{ fontSize: 'var(--font-size-md)' }}>
             {isEditing ? (
               <input
                 autoFocus
@@ -297,7 +298,7 @@ export function WorkspaceSwitcher({
           </div>
           {names.length > 1 && !isEditing && (
             <PacketIconButton title="next workspace (Cmd+Right)" onClick={() => onStep(1)}>
-              <CaretRight size={14} />
+              <CaretRight size={ICON_SIZE.md} />
             </PacketIconButton>
           )}
         </div>

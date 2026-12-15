@@ -1,4 +1,7 @@
-import { HOME_TAB_ID } from './TabBar';
+// Built-in tabs use fixed IDs instead of note paths.
+export const HOME_TAB_ID = 'home';
+// Saved file tab paths are vault-relative, so this ID cannot collide with one.
+export const AGENT_TAB_ID = '/agent';
 
 /** A saved set of open tabs (absolute paths, Home first) and which one is
  *  focused. The name doubles as the id — names are unique per vault. */
@@ -31,6 +34,41 @@ export function workspaceTint(color: string | null, strengthPercent = 28): strin
   return color ? `color-mix(in srgb, ${color} ${strengthPercent}%, var(--color-packet-card-bg))` : undefined;
 }
 
+/** Strength of the workspace color in the sidebar background — low, so the
+ *  result reads as a darker, muted version of the color. */
+const PANEL_TINT_PERCENT = 7;
+/** Share of black mixed in on top, pulling the tint below the plain panel grey. */
+const PANEL_SHADE_PERCENT = 20;
+
+/** A workspace color pushed most of the way toward the panel grey: the left
+ *  sidebar's background (undefined = leave the default). */
+export function workspacePanelTint(color: string | null): string | undefined {
+  if (!color) return undefined;
+  const tint = `color-mix(in oklab, ${color} ${PANEL_TINT_PERCENT}%, var(--color-panel-bg))`;
+  return `color-mix(in oklab, black ${PANEL_SHADE_PERCENT}%, ${tint})`;
+}
+
+/** How far the logo's color is lifted past the workspace color (OKLCH). */
+const LOGO_LIGHTNESS_BOOST = 0.12;
+const LOGO_CHROMA_SCALE = 1.1;
+const LOGO_HOVER_LIGHTNESS_BOOST = 0.25;
+const LOGO_HOVER_CHROMA_SCALE = 1.4;
+
+/** A brighter, more saturated workspace color for the brand mark
+ *  (undefined = leave the default). */
+export function workspaceLogoTint(color: string | null): string | undefined {
+  return color
+    ? `oklch(from ${color} min(calc(l + ${LOGO_LIGHTNESS_BOOST}), 0.95) calc(c * ${LOGO_CHROMA_SCALE}) h)`
+    : undefined;
+}
+
+/** A brighter, more saturated workspace color for hover — or a bright neutral with no workspace color. */
+export function workspaceLogoHover(color: string | null): string {
+  return color
+    ? `oklch(from ${color} min(calc(l + ${LOGO_HOVER_LIGHTNESS_BOOST}), 0.97) calc(c * ${LOGO_HOVER_CHROMA_SCALE}) h)`
+    : 'var(--fg-full)';
+}
+
 export const DEFAULT_WORKSPACE = 'default';
 
 export function emptyWorkspace(name: string): Workspace {
@@ -54,7 +92,7 @@ export function removeFromWorkspace(workspace: Workspace, shouldRemove: (id: str
   const tabs = workspace.tabs.filter((id) => id === HOME_TAB_ID || !shouldRemove(id));
   if (tabs.length === workspace.tabs.length) return workspace;
   const flagged = workspace.flagged.filter((id) => tabs.includes(id));
-  if (tabs.includes(workspace.active)) return { ...workspace, tabs, flagged };
+  if (workspace.active === AGENT_TAB_ID || tabs.includes(workspace.active)) return { ...workspace, tabs, flagged };
 
   const activeIndex = workspace.tabs.indexOf(workspace.active);
   const priorSurvivor = [...tabs].reverse().find((id) => workspace.tabs.indexOf(id) < activeIndex);

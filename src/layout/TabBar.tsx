@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CaretRight, FileDoc, FilePdf, FileText, FilePlus, Flag, FolderPlus, House, Plus, Stack, SquaresFour, X, type Icon } from '@phosphor-icons/react';
-import { formatCount, formatRelativeTime, type NoteStats } from '../notes/noteStats';
+import { ICON_SIZE } from '../design/icons';
+import type { NoteStats } from '../notes/noteStats';
 import { getDb } from '../db/client';
 import { getCollapsedTabGroups, setCollapsedTabGroups } from '../db/queries/folderState';
 import type { NoteSummary } from '../db/queries/notes';
@@ -11,17 +12,15 @@ import { usePanelLayoutStore } from './panelLayoutStore';
 import { buildTabGroupTree, groupNotesByFolder, type TabGroupNode } from './tabGroups';
 import { agentMenuItem } from '../terminal/terminalAgent';
 import { agentTargetFromPath } from '../terminal/terminalAgentPrompt';
-import { ContextMenu, type ContextMenuItem } from './ContextMenu';
-import { Pill } from './Pill';
+import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
+import { Pill } from '../ui/Pill';
 import { PacketIconButton } from './SidebarPacket';
 import { animateTabClose } from './tabCloseAnimation';
 import { reorderIds } from './tabOrder';
 import { trackGlow } from './trackGlow';
+import { TAB_THUMBNAIL_EXIT_MS, TabThumbnail } from './TabThumbnail';
 
-/** The pinned, non-closable first tab — always present, id is a fixed
- *  sentinel rather than a note path. Exported so App.tsx (which owns tab
- *  state) and this file (which needs to style it distinctly) agree on it. */
-export const HOME_TAB_ID = 'home';
+import { HOME_TAB_ID } from './workspaces';
 
 export type TabKind = 'home' | 'note' | 'hub' | 'canvas' | 'document' | 'pdf';
 
@@ -55,17 +54,13 @@ const TAB_ICONS: Record<TabKind, Icon> = {
 /** Inactive PDF tabs get a dull-red tint (same idea as the flagged tabs' yellow one). */
 export const PDF_TAB_BG_CLASS = 'bg-[color-mix(in_srgb,var(--accent-link-broken)_15%,transparent)]';
 
-/** Left inset of a card's detail lines: icon width (15) + gap (8), so they
- *  line up under the title rather than under the icon. */
-const DETAIL_INDENT_CLASS = 'pl-[23px]';
-
 /** Titles wrap to at most two lines, then end in an ellipsis; a short title
- *  just takes one line (line-clamp only kicks in on overflow). The 1.4
- *  line-height keeps the icon/close button aligned to the first line. */
+ *  just takes one line (line-clamp only kicks in on overflow). The 1.25
+ *  line-height sets the title rhythm; the icon/close button centre on the row. */
 const TITLE_MAX_LINES = 2;
 export const TITLE_CLAMP_STYLE = {
-  fontSize: '0.85rem',
-  lineHeight: 1.4,
+  fontSize: 'var(--font-size-sm)',
+  lineHeight: 1.25,
   display: '-webkit-box',
   WebkitBoxOrient: 'vertical',
   WebkitLineClamp: TITLE_MAX_LINES,
@@ -73,17 +68,6 @@ export const TITLE_CLAMP_STYLE = {
 } as const;
 
 /** "842 words · 3 images · 5m" — parts that don't apply are left out. */
-function buildMetaLine(tab: TabItem): string {
-  const parts: string[] = [];
-  if (tab.stats) {
-    parts.push(`${formatCount(tab.stats.words)} ${tab.stats.words === 1 ? 'word' : 'words'}`);
-    if (tab.stats.images > 0) parts.push(`${tab.stats.images} ${tab.stats.images === 1 ? 'image' : 'images'}`);
-  }
-  const age = tab.modified ? formatRelativeTime(tab.modified) : '';
-  if (age) parts.push(age);
-  return parts.join(' · ');
-}
-
 interface TabBarProps {
   tabs: TabItem[];
   activeTabId: string;
@@ -248,6 +232,43 @@ export function TabBar({
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [hoverTarget, setHoverTarget] = useState<HoverTarget | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [thumbnail, setThumbnail] = useState<{ id: string; anchor: DOMRect; sidebar: DOMRect; isOpen: boolean } | null>(null);
+
+  function dismissThumbnail() {
+    setThumbnail(null);
+  }
+
+  function fadeThumbnail() {
+    setThumbnail((current) => current?.isOpen ? { ...current, isOpen: false } : current);
+  }
+
+  useEffect(() => {
+    if (thumbnail?.isOpen !== false) return;
+    const timer = window.setTimeout(() => {
+      setThumbnail((current) => current?.isOpen === false ? null : current);
+    }, TAB_THUMBNAIL_EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [thumbnail?.isOpen]);
+
+  function showThumbnail(id: string, row: HTMLElement) {
+    const sidebar = row.closest('aside') ?? containerRef.current;
+    if (sidebar) setThumbnail({ id, isOpen: true, anchor: row.getBoundingClientRect(), sidebar: sidebar.getBoundingClientRect() });
+  }
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') dismissThumbnail();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('blur', dismissThumbnail);
+    window.addEventListener('resize', dismissThumbnail);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('blur', dismissThumbnail);
+      window.removeEventListener('resize', dismissThumbnail);
+    };
+  }, []);
+
   // The close animation delays `onClose` by ~0.3s. Calling it through a ref
   // means it runs with the *latest* handler — App's closeTab builds the next
   // tab list from state, so a handler captured at click time would resurrect
@@ -265,6 +286,10 @@ export function TabBar({
   // forces the same kind of repaint hover would, directly on every row.
   const isLeftSidebarOpen = usePanelLayoutStore((state) => state.isLeftSidebarOpen);
   const isSidebarToggling = usePanelLayoutStore((state) => state.isToggling);
+  const isLeftPeeking = usePanelLayoutStore((state) => state.isLeftPeeking);
+  useEffect(() => {
+    if (isSidebarToggling || (!isLeftSidebarOpen && !isLeftPeeking)) dismissThumbnail();
+  }, [isSidebarToggling, isLeftSidebarOpen, isLeftPeeking]);
   useEffect(() => {
     if (!isLeftSidebarOpen || isSidebarToggling) return;
     const rows = containerRef.current?.querySelectorAll<HTMLElement>('[data-tab-id]');
@@ -308,6 +333,7 @@ export function TabBar({
   }, [vaultRoot, collapsedPaths]);
 
   function toggleCollapsed(path: string) {
+    dismissThumbnail();
     setCollapsedPaths((current) => {
       const next = new Set(current);
       if (next.has(path)) next.delete(path);
@@ -686,40 +712,47 @@ export function TabBar({
     onSelect(tabId);
   }
 
-  function renderTab(tab: TabItem, parentPath: string, depth: number) {
+  function renderTab(tab: TabItem, parentPath: string) {
     const isActive = tab.id === activeTabId;
     const isHome = tab.id === HOME_TAB_ID;
     const TabIcon = TAB_ICONS[tab.kind];
-    const metaLine = buildMetaLine(tab);
     return (
       <div
         key={tab.id}
         data-tab-id={tab.id}
         data-active={isActive || undefined}
         data-parent-path={parentPath}
-        onMouseDown={isHome ? undefined : (event) => handleMouseDown(tab.id, parentPath, event)}
+        onMouseEnter={(event) => {
+          if (!isHome && !event.buttons && !tabMenu && !renamingTab && !draggedId) showThumbnail(tab.id, event.currentTarget);
+        }}
+        onMouseLeave={fadeThumbnail}
+        onMouseDown={(event) => {
+          dismissThumbnail();
+          if (!isHome) handleMouseDown(tab.id, parentPath, event);
+        }}
         onClick={() => handleClick(tab.id)}
         onContextMenu={
           isHome
             ? undefined
             : (event) => {
                 event.preventDefault();
+                dismissThumbnail();
                 setTabMenu({ tab, x: event.clientX, y: event.clientY });
               }
         }
         onMouseMove={isActive ? trackGlow : undefined}
-        className={`tab-card group flex shrink-0 cursor-pointer select-none flex-col gap-0.5 rounded-tab border px-2.5 py-2 transition-colors duration-panel ease-panel ${
+        className={`tab-card group flex shrink-0 cursor-pointer select-none flex-col rounded-[5px] border px-2 py-1 transition-colors duration-panel ease-panel ${
           draggedId === tab.id ? 'opacity-40' : ''
         } ${
           isActive
-            ? 'tab-glow border-[color:var(--border-strong)] bg-bg-packet-active text-fg shadow-[var(--shadow-float)]'
-            : `border-transparent text-fg-muted hover:text-fg-prominent ${
-                isHome ? '' : tab.isFlagged ? 'bg-yellow-400/15' : tab.kind === 'pdf' ? PDF_TAB_BG_CLASS : 'bg-bg-packet-card'
+            ? 'tab-glow border-[color:var(--border-strong)] bg-[color:var(--color-tab-active-bg)] text-fg shadow-[var(--shadow-float)]'
+            : `border-transparent text-fg hover:text-fg-prominent ${
+                isHome ? '' : tab.isFlagged ? 'bg-yellow-400/15' : tab.kind === 'pdf' ? PDF_TAB_BG_CLASS : 'bg-[color:var(--color-tab-bg)]'
               }`
         }`}
       >
-        <div className="flex items-start gap-2">
-          <TabIcon size={15} className={`mt-0 shrink-0 ${isHome ? 'text-yellow-400' : tab.kind === 'pdf' ? 'text-accent-link-broken' : ''}`} />
+        <div className="flex items-center gap-2">
+          <TabIcon size={ICON_SIZE.md} className={`shrink-0 ${isHome ? 'text-yellow-400' : tab.kind === 'pdf' ? 'text-accent-link-broken' : ''}`} />
           {renamingTab?.id === tab.id ? (
             <input
               autoFocus
@@ -742,7 +775,7 @@ export function TabBar({
             </span>
           )}
           {tab.kind === 'hub' && <Pill>hub</Pill>}
-          {tab.isFlagged && <Flag size={13} weight="fill" className="mt-[3px] shrink-0 text-yellow-400" />}
+          {tab.isFlagged && <Flag size={ICON_SIZE.sm} weight="fill" className="shrink-0 text-yellow-400" />}
           {tab.closable && (
             <button
               type="button"
@@ -761,23 +794,10 @@ export function TabBar({
                 isActive ? 'opacity-100' : 'opacity-0'
               }`}
             >
-              <X size={11} weight="bold" />
+              <X size={ICON_SIZE.xs} weight="bold" />
             </button>
           )}
         </div>
-        {/* Only shown for the ungrouped root bucket (depth 0) — once a tab
-         *  sits under a group header naming its folder, repeating the
-         *  folder name on the card itself would be redundant. */}
-        {depth === 0 && tab.folder && (
-          <span className={`truncate text-fg-faint ${DETAIL_INDENT_CLASS}`} style={{ fontSize: '0.72rem' }}>
-            {tab.folder}
-          </span>
-        )}
-        {metaLine && (
-          <span className={`truncate text-fg-faint ${DETAIL_INDENT_CLASS}`} style={{ fontSize: '0.72rem' }}>
-            {metaLine}
-          </span>
-        )}
       </div>
     );
   }
@@ -792,11 +812,11 @@ export function TabBar({
           className="flex min-w-0 flex-1 items-center gap-1"
         >
           <CaretRight
-            size={10}
+            size={ICON_SIZE.xs}
             weight="bold"
             className={`shrink-0 transition-transform duration-panel ease-panel ${isCollapsed ? '' : 'rotate-90'}`}
           />
-          <span className="min-w-0 flex-1 truncate text-left font-semibold text-fg-prominent" style={{ fontSize: '0.85rem' }}>
+          <span className="min-w-0 flex-1 truncate text-left font-semibold text-fg-prominent" style={{ fontSize: 'var(--font-size-md)' }}>
             {node.name}
           </span>
         </button>
@@ -811,19 +831,19 @@ export function TabBar({
         <div className="group/add relative flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100">
           <div className="hidden items-center gap-0.5 group-hover/add:flex">
             <PacketIconButton title="New subfolder" onClick={() => handleNewSubfolder(node.path)}>
-              <FolderPlus size={12} />
+              <FolderPlus size={ICON_SIZE.sm} />
             </PacketIconButton>
             <PacketIconButton title="New note" onClick={() => onNewNote(node.path)}>
-              <FilePlus size={12} />
+              <FilePlus size={ICON_SIZE.sm} />
             </PacketIconButton>
             <PacketIconButton title="New canvas" onClick={() => onNewCanvas(node.path)}>
-              <Stack size={12} />
+              <Stack size={ICON_SIZE.sm} />
             </PacketIconButton>
             <PacketIconButton title="New document" onClick={() => onNewDocument(node.path)}>
-              <FileDoc size={12} />
+              <FileDoc size={ICON_SIZE.sm} />
             </PacketIconButton>
             <PacketIconButton title="Import PDF" isRed onClick={() => onImportPdf(node.path)}>
-              <FilePdf size={12} />
+              <FilePdf size={ICON_SIZE.sm} />
             </PacketIconButton>
           </div>
           <button
@@ -831,7 +851,7 @@ export function TabBar({
             aria-label="Add to this folder"
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-row text-fg-faint transition-colors duration-panel ease-panel hover:bg-border-subtle hover:text-fg-prominent"
           >
-            <Plus size={12} />
+            <Plus size={ICON_SIZE.sm} />
           </button>
         </div>
       </div>
@@ -854,7 +874,7 @@ export function TabBar({
           clearMoreNotesCloseTimer();
           clearMoreNotesOpenTimer();
           moreNotesOpenTimerRef.current = window.setTimeout(() => {
-            setMoreNotesPopup({ folderPath, x: rect.left, y: rect.bottom + 2 });
+            setMoreNotesPopup({ folderPath, x: rect.right + 4, y: rect.top });
           }, MORE_NOTES_OPEN_DELAY_MS);
         }}
         onMouseLeave={() => {
@@ -862,7 +882,7 @@ export function TabBar({
           scheduleMoreNotesClose();
         }}
         className="-mt-2 self-start rounded-row px-1 py-0 text-left text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-muted"
-        style={{ fontSize: '0.72rem' }}
+        style={{ fontSize: 'var(--font-size-xs)' }}
       >
         {count} more in this folder
       </button>
@@ -879,12 +899,12 @@ export function TabBar({
    *  computed per-row depth math. The "N more" row (see above) only ever
    *  applies to an actual folder — the root bucket (`node.path === ''`)
    *  never has a header of its own, so there's nowhere for it to attach. */
-  function renderGroupChildren(node: TabGroupNode, depth: number) {
+  function renderGroupChildren(node: TabGroupNode) {
     const moreCount = node.path ? countMoreItems(node.path) : 0;
     return (
       <>
         {moreCount > 0 && renderMoreNotesRow(node.path, moreCount)}
-        {node.tabs.map((tab) => renderTab(tab, node.path, depth))}
+        {node.tabs.map((tab) => renderTab(tab, node.path))}
         {node.folders.map((folder) => {
           const isCollapsed = collapsedPaths.has(folder.path);
           return (
@@ -892,10 +912,10 @@ export function TabBar({
               {renderGroupHeader(folder, isCollapsed)}
               {!isCollapsed && (
                 <div
-                  className="flex flex-col gap-1 border-l border-border-subtle"
+                  className="flex flex-col gap-[5px] border-l border-[color:color-mix(in_srgb,var(--border-subtle)_70%,var(--fg-faint))]"
                   style={{ marginLeft: GROUP_INDENT_PX / 2, paddingLeft: GROUP_INDENT_PX / 2 }}
                 >
-                  {renderGroupChildren(folder, depth + 1)}
+                  {renderGroupChildren(folder)}
                 </div>
               )}
             </div>
@@ -915,7 +935,7 @@ export function TabBar({
               if (event.key === 'Escape') setPendingNewFolder(null);
             }}
             className="rounded-row border border-border-strong bg-transparent px-1 py-0 text-left font-semibold text-fg-prominent outline-none"
-            style={{ fontSize: '0.85rem' }}
+            style={{ fontSize: 'var(--font-size-md)' }}
           />
         )}
       </>
@@ -975,15 +995,22 @@ export function TabBar({
       ]
     : [];
 
+  const previewTab = thumbnail ? tabs.find((tab) => tab.id === thumbnail.id) : undefined;
+
   return (
     <>
       <div
         ref={containerRef}
+        onScroll={dismissThumbnail}
+        onWheel={dismissThumbnail}
         data-tab-dragging={draggedId ? '' : undefined}
-        className={`flex flex-col gap-1 overflow-y-auto ${className ?? ''}`}
+        className={`flex flex-col gap-[5px] overflow-y-auto ${className ?? ''}`}
       >
-        {renderGroupChildren(groupTree, 0)}
+        {renderGroupChildren(groupTree)}
       </div>
+      {thumbnail && previewTab && (
+        <TabThumbnail tab={previewTab} vaultRoot={vaultRoot} anchor={thumbnail.anchor} sidebar={thumbnail.sidebar} isOpen={thumbnail.isOpen} />
+      )}
       {tabMenu && (
         <ContextMenu x={tabMenu.x} y={tabMenu.y} items={tabMenuItems} onClose={() => setTabMenu(null)} />
       )}

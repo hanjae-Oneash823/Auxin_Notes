@@ -9,8 +9,8 @@ export const SIDEBAR_TOGGLE_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const TOGGLE_SETTLE_BUFFER_MS = 40;
 
 /** Left-to-right order of the icon bar. `files` holds the folder tree and the file browser behind a toggle; `links` shows the note's contents, backlinks, unresolved links and the tag browser together;
- *  `terminal` is the shell (kept mounted while hidden — see App.tsx). */
-export const RIGHT_PANEL_LAYERS = ['search', 'files', 'terminal', 'links', 'planner'] as const;
+ *  `terminal` is the shell and `agents` the agent sessions (both kept mounted while hidden — see App.tsx). */
+export const RIGHT_PANEL_LAYERS = ['search', 'files', 'terminal', 'agents', 'links'] as const;
 export type RightPanelLayer = (typeof RIGHT_PANEL_LAYERS)[number];
 const DEFAULT_RIGHT_LAYER: RightPanelLayer = 'files';
 
@@ -23,6 +23,9 @@ function isRightPanelLayer(value: unknown): value is RightPanelLayer {
 interface PanelLayoutState {
   isLeftSidebarOpen: boolean;
   isRightSidebarOpen: boolean;
+  /** Hidden left sidebar temporarily shown because the pointer hit the window's left edge (Sidebar.tsx). */
+  isLeftPeeking: boolean;
+  setLeftPeeking: (isPeeking: boolean) => void;
   activeRightLayer: RightPanelLayer;
   /** True only while a show/hide is animating. The width transition is gated
    *  on this because the same CSS width var is written live by the resize
@@ -60,6 +63,8 @@ function persist(patch: Parameters<typeof patchAppConfig>[0]): void {
 export const usePanelLayoutStore = create<PanelLayoutState>((set, get) => ({
   isLeftSidebarOpen: true,
   isRightSidebarOpen: true,
+  isLeftPeeking: false,
+  setLeftPeeking: (isPeeking) => set({ isLeftPeeking: isPeeking }),
   activeRightLayer: DEFAULT_RIGHT_LAYER,
   browserPath: '',
   setBrowserPath: (path) => set({ browserPath: path }),
@@ -77,7 +82,8 @@ export const usePanelLayoutStore = create<PanelLayoutState>((set, get) => ({
     persist({ left_sidebar_hidden: !isLeftSidebarOpen, right_sidebar_hidden: !isRightSidebarOpen });
     settleTimer = window.setTimeout(() => {
       settleTimer = null;
-      set({ isToggling: false });
+      // A peek that was pinned open stays flagged through the open animation (Sidebar.tsx skips the clip-in for it).
+      set({ isToggling: false, isLeftPeeking: false });
     }, SIDEBAR_TOGGLE_MS + TOGGLE_SETTLE_BUFFER_MS);
   },
 

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { HOME_TAB_ID } from './TabBar';
 import { reorderIds } from './tabOrder';
 import { useTabSession } from './useTabSession';
 import {
   DEFAULT_WORKSPACE,
+  HOME_TAB_ID,
   emptyWorkspace,
   addTabCopy,
   neighborWorkspaceName,
