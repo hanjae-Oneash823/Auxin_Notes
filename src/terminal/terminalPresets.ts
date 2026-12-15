@@ -11,10 +11,34 @@ const STORAGE_KEY = 'auxin.terminalPresets';
 
 export const DEFAULT_PRESETS: readonly TerminalPreset[] = [
   { id: 'claude', label: 'claude', command: 'claude' },
-  { id: 'yolo-claude', label: 'yolo claude', command: 'claude --dangerously-skip-permissions' },
+  { id: 'yolo-claude', label: 'DSP claude', command: 'claude --dangerously-skip-permissions' },
   { id: 'codex', label: 'codex', command: 'codex' },
   { id: 'yolo-codex', label: 'yolo codex', command: 'codex --dangerously-bypass-approvals-and-sandbox' },
+  { id: 'agy', label: 'agy', command: 'agy' },
+  { id: 'yolo-agy', label: 'DSP agy', command: 'agy --dangerously-skip-permissions' },
 ];
+
+/** Defaults added after people already had saved lists: offered once each, so deleting one sticks. */
+const LATER_DEFAULT_IDS = ['agy', 'yolo-agy'];
+const OFFERED_KEY = 'auxin.terminalPresets.offered';
+
+function offeredIdsSoFar(): unknown[] {
+  try {
+    const offered: unknown = JSON.parse(localStorage.getItem(OFFERED_KEY) ?? '[]');
+    return Array.isArray(offered) ? offered : [];
+  } catch {
+    // A garbled flag must not cost the saved presets (loadPresets would fall back to defaults).
+    return [];
+  }
+}
+
+function withLaterDefaults(saved: TerminalPreset[]): TerminalPreset[] {
+  const offeredIds = offeredIdsSoFar();
+  const fresh = DEFAULT_PRESETS.filter((preset) =>
+    LATER_DEFAULT_IDS.includes(preset.id) && !offeredIds.includes(preset.id) && !saved.some((existing) => existing.id === preset.id));
+  localStorage.setItem(OFFERED_KEY, JSON.stringify(LATER_DEFAULT_IDS));
+  return [...saved, ...fresh];
+}
 
 const RISKY_PATTERN = /dangerously|--yolo|--full-auto/;
 
@@ -35,7 +59,7 @@ function loadPresets(): TerminalPreset[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw === null) return [...DEFAULT_PRESETS];
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isPreset) : [...DEFAULT_PRESETS];
+    return Array.isArray(parsed) ? withLaterDefaults(parsed.filter(isPreset)) : [...DEFAULT_PRESETS];
   } catch {
     return [...DEFAULT_PRESETS];
   }

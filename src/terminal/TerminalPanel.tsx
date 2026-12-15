@@ -8,10 +8,19 @@ import { getPastedImageFile, savePastedImageForTerminal } from './terminalImageP
 
 const SCROLLBAR_WIDTH_PX = 8;
 
+/** What `terminal_spawn`'s channel carries (Rust `TerminalEvent`). */
+type TerminalEvent = { data: string } | 'exit';
+
 interface TerminalPanelProps {
+  /** Which pty session this view drives — `SHELL_SESSION_ID` or an agent's id. */
+  sessionId: string;
+  /** Run just this instead of an interactive shell; the session ends with it. */
+  command?: string;
   vaultRoot?: string;
   fontSize: number;
   themeId: string;
+  /** The session's process ended. */
+  onExit?: () => void;
 }
 
 function base64ToBytes(base64: string): Uint8Array {
@@ -28,10 +37,12 @@ function base64ToBytes(base64: string): Uint8Array {
  *  side (`terminal_spawn` reuses an existing session). While hidden the
  *  container has no size, which `FitAddon` treats as "nothing to fit"; the
  *  ResizeObserver below refits as soon as it is shown again. */
-export function TerminalPanel({ vaultRoot, fontSize, themeId }: TerminalPanelProps) {
+export function TerminalPanel({ sessionId, command, vaultRoot, fontSize, themeId, onExit }: TerminalPanelProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
+  const onExitRef = useRef(onExit);
+  onExitRef.current = onExit;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -72,13 +83,23 @@ export function TerminalPanel({ vaultRoot, fontSize, themeId }: TerminalPanelPro
     term.open(container);
     fitAddon.fit();
 
-    const channel = new Channel<string>((chunk) => {
-      term.write(base64ToBytes(chunk));
+    const write = (data: string) => invoke('terminal_write', { id: sessionId, data });
+    const resize = () => invoke('terminal_resize', { id: sessionId, cols: term.cols, rows: term.rows });
+
+    const channel = new Channel<TerminalEvent>((event) => {
+      if (event === 'exit') {
+        term.write('\r\n[process exited]\r\n');
+        onExitRef.current?.();
+        return;
+      }
+      term.write(base64ToBytes(event.data));
     });
 
     void invoke('terminal_spawn', {
+      id: sessionId,
       channel,
       cwd: vaultRoot ?? null,
+      command: command ?? null,
       cols: term.cols,
       rows: term.rows,
     }).catch((error: unknown) => {
@@ -128,7 +149,7 @@ export function TerminalPanel({ vaultRoot, fontSize, themeId }: TerminalPanelPro
       }
       event.stopImmediatePropagation();
       const backspaces = '\x7f'.repeat(deleteCount);
-      void invoke('terminal_write', { data: (backspaces + inserted).normalize('NFC') });
+      void write((backspaces + inserted).normalize('NFC'));
       textarea.value = '';
       lastTextareaValue = '';
     }
@@ -151,7 +172,7 @@ export function TerminalPanel({ vaultRoot, fontSize, themeId }: TerminalPanelPro
       if (event.key !== ' ' || event.ctrlKey || event.altKey || event.metaKey) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      void invoke('terminal_write', { data: ' ' });
+      void write(' ');
     }
     document.addEventListener('keydown', handleSpaceKeydown, true);
 
@@ -197,7 +218,7 @@ export function TerminalPanel({ vaultRoot, fontSize, themeId }: TerminalPanelPro
     document.addEventListener('paste', handlePaste, true);
 
     const dataDisposable = term.onData((data) => {
-      void invoke('terminal_write', { data });
+      void write(data);
     });
 
     // Also fires when the panel itself is resized (the container is a flex
@@ -205,7 +226,8 @@ export function TerminalPanel({ vaultRoot, fontSize, themeId }: TerminalPanelPro
     // xterm and re-syncs the pty's size for free.
     const resizeObserver = new ResizeObserver(() => {
       fitAddon.fit();
-      void invoke('terminal_resize', { cols: term.cols, rows: term.rows });
+      // A closed session has no pty to resize; that rejection is expected.
+      resize().catch(() => {});
     });
     resizeObserver.observe(container);
 
@@ -236,8 +258,8 @@ export function TerminalPanel({ vaultRoot, fontSize, themeId }: TerminalPanelPro
     // col/row count that fits the (unchanged) pixel-sized panel changes too
     // — re-fit and tell the pty, same as an actual panel resize does.
     fitAddon.fit();
-    void invoke('terminal_resize', { cols: term.cols, rows: term.rows });
-  }, [fontSize]);
+    invoke('terminal_resize', { id: sessionId, cols: term.cols, rows: term.rows }).catch(() => {});
+  }, [fontSize, sessionId]);
 
   // Bleeds to the packet's left/bottom edges (-ml-1.5/-mb-1.5 cancel its
   // px-1.5/pb-1.5) and on the right through the packet's 6px and the panel's

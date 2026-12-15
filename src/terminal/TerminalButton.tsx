@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Terminal as TerminalIcon } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 
 export const TERMINAL_BUTTON_SIZE = 52;
 const DRAG_THRESHOLD_PX = 4;
@@ -138,7 +139,7 @@ export function TerminalButton({ x, y, isOpen, onMove, onMoveEnd, onToggle }: Te
         boxShadow: 'var(--shadow-float)',
       }}
     >
-      <TerminalIcon size={22} weight="regular" />
+      <TerminalIcon size={ICON_SIZE.xl} weight="regular" />
     </button>
   );
 }

@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { SidebarPacket } from '../layout/SidebarPacket';
 import { TerminalPanel } from './TerminalPanel';
 import { TerminalPresetBar } from './TerminalPresetBar';
-import { useTerminalStatus } from './terminalLaunch';
+import { SHELL_SESSION_ID, useTerminalStatus } from './terminalLaunch';
 import { DEFAULT_FONT_SIZE, FONT_SIZE_OPTIONS } from './terminalPanelConstants';
 import { DEFAULT_THEME_ID, TERMINAL_THEMES, isTerminalThemeId } from './terminalThemes';
 
 const FONT_SIZE_STORAGE_KEY = 'auxin.terminalFontSize';
 const THEME_STORAGE_KEY = 'auxin.terminalTheme';
 
-function loadFontSize(): number {
+export function loadFontSize(): number {
   try {
     const raw = localStorage.getItem(FONT_SIZE_STORAGE_KEY);
     const parsed = raw === null ? NaN : Number(raw);
@@ -27,7 +27,7 @@ function saveFontSize(fontSize: number): void {
   }
 }
 
-function loadThemeId(): string {
+export function loadThemeId(): string {
   try {
     const raw = localStorage.getItem(THEME_STORAGE_KEY);
     return isTerminalThemeId(raw) ? raw : DEFAULT_THEME_ID;
@@ -96,7 +96,7 @@ export function TerminalPane({ vaultRoot, isActive }: TerminalPaneProps) {
               className={`transition-colors duration-panel ease-panel ${
                 option === fontSize ? 'text-fg-prominent' : 'text-fg-faint hover:text-fg-muted'
               }`}
-              style={{ fontSize: '0.68rem' }}
+              style={{ fontSize: 'var(--font-size-xs)' }}
             >
               [{option}]
             </button>
@@ -106,7 +106,7 @@ export function TerminalPane({ vaultRoot, isActive }: TerminalPaneProps) {
       }
     >
       <TerminalPresetBar status={status} />
-      <TerminalPanel vaultRoot={vaultRoot} fontSize={fontSize} themeId={themeId} />
+      <TerminalPanel sessionId={SHELL_SESSION_ID} vaultRoot={vaultRoot} fontSize={fontSize} themeId={themeId} />
     </SidebarPacket>
   );
 }

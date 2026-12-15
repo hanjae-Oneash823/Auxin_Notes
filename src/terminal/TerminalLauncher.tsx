@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ContextMenu, type ContextMenuItem } from '../layout/ContextMenu';
+import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
 import { TerminalButton, TERMINAL_BUTTON_SIZE } from './TerminalButton';
 import { PresetIcon } from './TerminalPresetBar';
 import { agentMenuItem } from './terminalAgent';
@@ -89,10 +89,8 @@ export function TerminalLauncher({ focusedTarget }: { focusedTarget: AgentTarget
         isRisky: isRiskyCommand(preset.command),
         onSelect: () => void launchTerminalCommand(preset.command),
       })),
-      // Busy: the label promises the stop, so no extra confirm is needed.
-      ...(focusedTarget && askLabel
-        ? [agentMenuItem(focusedTarget, isBusy ? `stop & ${askLabel}` : askLabel, isBusy)]
-        : []),
+      // Agents get their own session, so a busy terminal doesn't matter here.
+      ...(focusedTarget && askLabel ? [agentMenuItem(focusedTarget, askLabel)] : []),
     ]);
   }
 

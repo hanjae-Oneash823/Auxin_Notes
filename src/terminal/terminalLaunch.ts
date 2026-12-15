@@ -7,6 +7,9 @@ export type TerminalStatus = 'none' | 'idle' | 'busy';
 
 export type LaunchResult = 'started' | 'busy' | 'failed';
 
+/** The Terminal layer's own interactive shell (agents get their own sessions). */
+export const SHELL_SESSION_ID = 'shell';
+
 const STATUS_POLL_MS = 1000;
 /** How long to wait for a first-time shell to come up after showing the layer. */
 const SHELL_WAIT_MS = 4000;
@@ -16,7 +19,7 @@ const STOP_WAIT_MS = 1500;
 const STOP_POLL_MS = 100;
 
 export function getTerminalStatus(): Promise<TerminalStatus> {
-  return invoke<TerminalStatus>('terminal_status');
+  return invoke<TerminalStatus>('terminal_status', { id: SHELL_SESSION_ID });
 }
 
 /** Live status for enabling/disabling launchers — polls only while `isActive`. */
@@ -66,7 +69,7 @@ async function waitForIdle(): Promise<boolean> {
  *  prompt. */
 export async function stopTerminalProcess(): Promise<boolean> {
   for (const force of [false, true]) {
-    await invoke('terminal_stop', { force });
+    await invoke('terminal_stop', { id: SHELL_SESSION_ID, force });
     if (await waitForIdle()) return true;
   }
   return false;
@@ -74,13 +77,10 @@ export async function stopTerminalProcess(): Promise<boolean> {
 
 /** Shows the terminal layer (opening the right panel if it is hidden), then
  *  types `command` + Enter into the shell. Refuses when a program is already
- *  running — the text would go into that program instead of a prompt — unless
- *  `stopFirst`, which stops that program first. The check is repeated here,
- *  right before writing, so a stale button can't slip through. */
-export async function launchTerminalCommand(
-  command: string,
-  { stopFirst = false }: { stopFirst?: boolean } = {},
-): Promise<LaunchResult> {
+ *  running — the text would go into that program instead of a prompt. The
+ *  check is repeated here, right before writing, so a stale button can't slip
+ *  through. */
+export async function launchTerminalCommand(command: string): Promise<LaunchResult> {
   const layout = usePanelLayoutStore.getState();
   if (!layout.isRightSidebarOpen) layout.toggleSidebar('right');
   if (layout.activeRightLayer !== 'terminal') layout.setRightLayer('terminal');
@@ -88,8 +88,8 @@ export async function launchTerminalCommand(
   try {
     const status = await waitForShell();
     if (status === 'none') return 'failed';
-    if (status === 'busy' && !(stopFirst && (await stopTerminalProcess()))) return 'busy';
-    await invoke('terminal_write', { data: `${command}\r` });
+    if (status === 'busy') return 'busy';
+    await invoke('terminal_write', { id: SHELL_SESSION_ID, data: `${command}\r` });
     // Hand the keyboard to the terminal so the agent can be typed to right away.
     document.querySelector<HTMLTextAreaElement>('.xterm-helper-textarea')?.focus();
     return 'started';

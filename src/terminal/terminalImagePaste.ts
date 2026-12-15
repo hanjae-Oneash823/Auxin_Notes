@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { imageFilesFrom } from '../canvas/canvasImages';
 import { blobToBase64, extensionForMimeType } from '../vault/imageBlob';
 
 /** The first image file in a paste's clipboard data, or `null` if it's a
@@ -7,13 +8,7 @@ import { blobToBase64, extensionForMimeType } from '../vault/imageBlob';
  *  give an image paste over any text/file-path fallback the same clipboard
  *  entry might also carry. */
 export function getPastedImageFile(clipboardData: DataTransfer | null): File | null {
-  if (!clipboardData) return null;
-  for (const item of clipboardData.items) {
-    if (item.kind === 'file' && item.type.startsWith('image/')) {
-      return item.getAsFile();
-    }
-  }
-  return null;
+  return imageFilesFrom(clipboardData)[0] ?? null;
 }
 
 /** POSIX single-quote escaping — the terminal's shell is assumed to be a
