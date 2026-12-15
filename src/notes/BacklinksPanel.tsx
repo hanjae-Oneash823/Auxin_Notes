@@ -34,7 +34,7 @@ export function BacklinksPanel({ vaultRoot, noteId, onSelect }: BacklinksPanelPr
   if (!noteId) {
     return (
       <SidebarPacket title="Backlinks">
-        <span className="px-2 py-1 text-fg-faint" style={{ fontSize: '0.78rem' }}>
+        <span className="px-2 py-1 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
           Open a note to see its backlinks
         </span>
       </SidebarPacket>
@@ -44,7 +44,7 @@ export function BacklinksPanel({ vaultRoot, noteId, onSelect }: BacklinksPanelPr
   return (
     <SidebarPacket title="Backlinks">
       {backlinks.length === 0 ? (
-        <span className="px-2 py-1 text-fg-faint" style={{ fontSize: '0.78rem' }}>
+        <span className="px-2 py-1 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
           No backlinks
         </span>
       ) : (
@@ -54,7 +54,7 @@ export function BacklinksPanel({ vaultRoot, noteId, onSelect }: BacklinksPanelPr
             type="button"
             onClick={() => onSelect(entry.path)}
             className="truncate rounded-row px-2 py-1 text-left text-accent-link transition-colors duration-panel ease-panel hover:bg-border-subtle hover:text-fg-prominent"
-            style={{ fontSize: '0.82rem' }}
+            style={{ fontSize: 'var(--font-size-sm)' }}
           >
             {entry.title}
           </button>

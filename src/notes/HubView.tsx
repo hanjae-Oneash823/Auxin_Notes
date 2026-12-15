@@ -150,13 +150,13 @@ export function HubView({ note, vaultRoot, onNavigate, onEditSource }: HubViewPr
           type="button"
           onClick={onEditSource}
           className="shrink-0 text-fg-faint hover:text-fg-prominent"
-          style={{ fontSize: '0.75rem' }}
+          style={{ fontSize: 'var(--font-size-sm)' }}
         >
           [edit source]
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 text-fg-faint" style={{ fontSize: '0.75rem' }}>
+      <div className="flex flex-wrap items-center gap-3 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
         <span>[{folder || '(vault root)'}{config.recursive ? ', recursive' : ''}]</span>
         {stats && (
           <>
@@ -174,21 +174,21 @@ export function HubView({ note, vaultRoot, onNavigate, onEditSource }: HubViewPr
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-4" style={{ fontSize: '0.72rem' }}>
+      <div className="flex flex-wrap items-center gap-4" style={{ fontSize: 'var(--font-size-xs)' }}>
         <ToggleGroup label="sort" value={sort} options={SORT_OPTIONS} onChange={setSort} />
         <ToggleGroup label="group" value={groupBy} options={GROUP_OPTIONS} onChange={setGroupBy} />
       </div>
 
       <div className="flex flex-col gap-4">
         {entries.length === 0 && (
-          <span className="px-1 text-fg-faint" style={{ fontSize: '0.82rem' }}>
+          <span className="px-1 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
             no notes in this scope yet
           </span>
         )}
         {Array.from(grouped.entries()).map(([groupLabel, groupItems]) => (
           <div key={groupLabel || '__flat__'} className="flex flex-col gap-1">
             {groupLabel && (
-              <span className="text-fg-faint tracking-label uppercase" style={{ fontSize: '0.68rem' }}>
+              <span className="text-fg-faint tracking-label uppercase" style={{ fontSize: 'var(--font-size-xs)' }}>
                 [{groupLabel}]
               </span>
             )}
@@ -200,20 +200,20 @@ export function HubView({ note, vaultRoot, onNavigate, onEditSource }: HubViewPr
                 className="flex flex-col items-start gap-0.5 border-b border-b-border-subtle px-1 py-1.5 text-left hover:bg-accent-link/10"
               >
                 <div className="flex w-full items-center justify-between gap-3">
-                  <span className="truncate text-accent-link" style={{ fontSize: '0.88rem' }}>
+                  <span className="truncate text-accent-link" style={{ fontSize: 'var(--font-size-md)' }}>
                     {entry.title}
                   </span>
-                  <span className="shrink-0 text-fg-faint" style={{ fontSize: '0.7rem' }}>
+                  <span className="shrink-0 text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
                     {formatDate(entry.modified)}
                   </span>
                 </div>
                 {entry.excerpt && (
-                  <span className="line-clamp-1 text-fg-muted" style={{ fontSize: '0.78rem' }}>
+                  <span className="line-clamp-1 text-fg-muted" style={{ fontSize: 'var(--font-size-sm)' }}>
                     {entry.excerpt.slice(0, EXCERPT_LIMIT)}
                     {entry.excerpt.length > EXCERPT_LIMIT ? '…' : ''}
                   </span>
                 )}
-                <div className="flex flex-wrap items-center gap-2 text-fg-faint" style={{ fontSize: '0.68rem' }}>
+                <div className="flex flex-wrap items-center gap-2 text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
                   {entry.tags.map((tag) => (
                     <span key={tag} className="text-accent-tag">
                       #{tag}

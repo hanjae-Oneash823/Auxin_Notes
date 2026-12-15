@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../../design/icons';
 import type { RecentNoteEntry } from '../../db/queries/dashboard';
 import { cleanExcerpt } from './cleanExcerpt';
 import { formatFolder, formatRelativeTime } from '../noteStats';
@@ -75,23 +76,23 @@ export function ContinueCard({ note, onSelect }: ContinueCardProps) {
     >
       <div className="flex w-full min-w-0 items-baseline gap-2">
         <ArrowUpRight
-          size={16}
+          size={ICON_SIZE.lg}
           className="shrink-0 self-center text-accent-link transition-transform duration-panel ease-panel group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
         />
         <span
           className="min-w-0 flex-1 truncate text-fg-prominent"
-          style={{ fontSize: '1.15rem', fontWeight: 700, lineHeight: 1.3, letterSpacing: '-0.01em' }}
+          style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700, lineHeight: 1.3, letterSpacing: '-0.01em' }}
         >
           {note.title}
         </span>
         <span
           className="shrink-0 text-fg-faint transition-colors duration-panel ease-panel group-hover:text-accent-link"
-          style={{ ...MONO, fontSize: '0.65rem', letterSpacing: 'var(--letter-spacing-label)' }}
+          style={{ ...MONO, fontSize: 'var(--font-size-2xs)', letterSpacing: 'var(--letter-spacing-label)' }}
         >
           resume ↵
         </span>
       </div>
-      <span ref={metaRef} className="block w-full min-w-0 max-w-full truncate pl-6 text-fg-faint" style={{ ...MONO, fontSize: '0.65rem' }}>
+      <span ref={metaRef} className="block w-full min-w-0 max-w-full truncate pl-6 text-fg-faint" style={{ ...MONO, fontSize: 'var(--font-size-2xs)' }}>
         {meta.map((part, index) => (
           <span key={part.text}>
             {index > 0 && ' · '}
@@ -101,7 +102,7 @@ export function ContinueCard({ note, onSelect }: ContinueCardProps) {
       </span>
       <p
         className="max-w-[80ch] pl-6 pt-0.5 text-fg-muted transition-colors duration-panel ease-panel group-hover:text-fg-prominent"
-        style={{ fontSize: '0.85rem', lineHeight: 1.55 }}
+        style={{ fontSize: 'var(--font-size-md)', lineHeight: 1.55 }}
       >
         {excerpt}
         {isTruncated ? '…' : ''}

@@ -123,7 +123,7 @@ export function WeeklyTempChart({ dates, highs, lows, header }: WeeklyTempChartP
               transform: `translate(${tooltipShift}, -100%)`,
               background: 'var(--color-bg)',
               borderColor: 'var(--fg-faint)',
-              fontSize: '0.78rem',
+              fontSize: 'var(--font-size-sm)',
               padding: '4px 10px',
             }}
           >
@@ -151,7 +151,7 @@ export function WeeklyTempChart({ dates, highs, lows, header }: WeeklyTempChartP
                 width: isToday ? 20 : undefined,
                 height: isToday ? 20 : undefined,
                 background: isToday ? 'var(--fg-prominent)' : 'transparent',
-                fontSize: '0.78rem',
+                fontSize: 'var(--font-size-sm)',
                 fontWeight: isToday || isHovered ? 'bold' : 'normal',
                 color: isToday ? 'var(--color-bg)' : isHovered ? 'var(--fg-prominent)' : 'var(--fg-muted)',
               }}

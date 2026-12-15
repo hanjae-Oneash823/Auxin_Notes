@@ -2,10 +2,11 @@ import { useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CaretLeft, FileText, FilePdf, Folder, Stack, Trash } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import type { NoteSummary } from '../db/queries/notes';
 import { buildFolderTree, type FolderNode } from '../vault/folderTree';
 import { uniqueFolderName } from '../vault/folderEngine';
-import { CountBadge } from '../layout/CountBadge';
+import { CountBadge } from '../ui/CountBadge';
 import { flyCardToTab } from '../layout/flyToTab';
 import type { FolderTreeProps } from './FolderTree';
 import { usePanelLayoutStore } from '../layout/panelLayoutStore';
@@ -85,7 +86,7 @@ function BrowserRow({
       onContextMenu={onContextMenu}
       title={label}
       className={`flex w-full select-none items-center gap-2 rounded-row border px-2 py-1 text-left transition-colors duration-panel ease-panel ${tone} ${isDragging ? 'opacity-40' : ''}`}
-      style={{ fontSize: '0.85rem' }}
+      style={{ fontSize: 'var(--font-size-md)' }}
     >
       {children}
       <span className="truncate">
@@ -124,7 +125,7 @@ function RenameInput({
         if (event.key === 'Escape') onCancel();
       }}
       className="w-full rounded-row border border-border-strong bg-transparent px-2 py-1 text-left text-fg-prominent outline-none"
-      style={{ fontSize: '0.85rem' }}
+      style={{ fontSize: 'var(--font-size-md)' }}
     />
   );
 }
@@ -140,9 +141,9 @@ function findFolder(root: FolderNode, path: string): FolderNode {
 }
 
 function NoteIcon({ note }: { note: NoteSummary }) {
-  if (note.isPdf) return <FilePdf size={16} className="shrink-0 text-accent-link-broken" />;
-  if (note.isCanvas) return <Stack size={16} className="shrink-0" />;
-  return <FileText size={16} className="shrink-0" />;
+  if (note.isPdf) return <FilePdf size={ICON_SIZE.lg} className="shrink-0 text-accent-link-broken" />;
+  if (note.isCanvas) return <Stack size={ICON_SIZE.lg} className="shrink-0" />;
+  return <FileText size={ICON_SIZE.lg} className="shrink-0" />;
 }
 
 /** Finder-style browser for the vault: shows one folder at a time, with a
@@ -256,7 +257,7 @@ export function FileBrowser(props: FolderTreeProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1">
-      <nav aria-label="Path" className="flex shrink-0 flex-wrap items-center gap-x-0.5 px-1 text-fg-faint" style={{ fontSize: '0.75rem' }}>
+      <nav aria-label="Path" className="flex shrink-0 flex-wrap items-center gap-x-0.5 px-1 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
         {[{ name: 'vault', path: '' }, ...segments.map((name, index) => ({ name, path: segments.slice(0, index + 1).join('/') }))].map(
           (crumb, index) => (
             <span key={crumb.path || 'vault'} className="flex items-center gap-0.5">
@@ -295,7 +296,7 @@ export function FileBrowser(props: FolderTreeProps) {
                 isDropTarget={dropTargetId === dropIdFor(parentPath)}
                 onClick={() => navigate(parentPath)}
               >
-                <CaretLeft size={16} className="shrink-0" />
+                <CaretLeft size={ICON_SIZE.lg} className="shrink-0" />
               </BrowserRow>
             )}
             {folder.folders.map((child) =>
@@ -324,16 +325,16 @@ export function FileBrowser(props: FolderTreeProps) {
                   onClick={() => guarded(() => navigate(child.path))}
                 >
                   {isTrashFolder(child.path) ? (
-                    <Trash size={16} className={`shrink-0 ${TRASH_COLOR_CLASS}`} />
+                    <Trash size={ICON_SIZE.lg} className={`shrink-0 ${TRASH_COLOR_CLASS}`} />
                   ) : (
-                    <Folder size={16} className="shrink-0 text-accent-tag" />
+                    <Folder size={ICON_SIZE.lg} className="shrink-0 text-accent-tag" />
                   )}
                 </BrowserRow>
               ),
             )}
             {files.map(renderNote)}
             {folder.folders.length === 0 && files.length === 0 && (
-              <span className="px-2 py-1 text-fg-faint" style={{ fontSize: '0.75rem' }}>
+              <span className="px-2 py-1 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
                 empty folder
               </span>
             )}

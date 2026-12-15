@@ -31,7 +31,7 @@ export function TagCloud({ tags, onSelect }: TagCloudProps) {
             }}
           >
             #{tag.name}
-            <sup className="ml-0.5 text-fg-faint" style={{ fontFamily: 'var(--font-family-mono)', fontSize: '0.6rem' }}>
+            <sup className="ml-0.5 text-fg-faint" style={{ fontFamily: 'var(--font-family-mono)', fontSize: 'var(--font-size-2xs)' }}>
               {tag.count}
             </sup>
           </button>

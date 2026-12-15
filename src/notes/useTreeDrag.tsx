@@ -125,7 +125,7 @@ export function useTreeDrag({ onMoveNote, onMoveFolder }: TreeDragOptions) {
     <div
       ref={ghostRef}
       className="pointer-events-none fixed left-0 top-0 z-50 max-w-[200px] -translate-x-1/2 -translate-y-1/2 truncate border border-border-strong bg-bg px-2 py-1 text-fg-prominent"
-      style={{ fontSize: '0.75rem', left: '-9999px', top: '-9999px' }}
+      style={{ fontSize: 'var(--font-size-sm)', left: '-9999px', top: '-9999px' }}
     >
       {draggedItem.kind === 'note' ? draggedItem.note.title : (draggedItem.path.split('/').pop() ?? draggedItem.path)}
     </div>

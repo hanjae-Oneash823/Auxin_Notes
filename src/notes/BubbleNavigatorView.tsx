@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NoteSummary } from '../db/queries/notes';
-import { hasWindowChrome } from '../layout/WindowChrome';
-import { usePanelLayoutStore } from '../layout/panelLayoutStore';
 import { buildFolderTree } from '../vault/folderTree';
 import { uniqueFolderName } from '../vault/folderEngine';
 import { FolderBubbleCluster, type FolderActions } from './FolderBubbleCluster';
@@ -53,11 +51,6 @@ export function BubbleNavigatorView({
 }: BubbleNavigatorViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [breadcrumbHost, setBreadcrumbHost] = useState<HTMLDivElement | null>(null);
-  // With the left panel hidden, the floating window controls (the `[auxin]`
-  // label and the panel toggle, one h-9 strip tall) sit over this area's
-  // top-left corner — so the breadcrumbs drop below that strip.
-  const isLeftSidebarOpen = usePanelLayoutStore((state) => state.isLeftSidebarOpen);
-  const isBelowWindowChrome = hasWindowChrome() && !isLeftSidebarOpen;
   const [size, setSize] = useState<Size | null>(null);
   // The packing size: fixed to the first measurement, never updated.
   const [packSize, setPackSize] = useState<Size | null>(null);
@@ -116,7 +109,7 @@ export function BubbleNavigatorView({
       {/* The cluster portals its breadcrumbs here: the editing area's corner, not the smaller chart's. */}
       <div
         ref={setBreadcrumbHost}
-        className={`absolute left-3 z-10 transition-[top] duration-panel ease-panel ${isBelowWindowChrome ? 'top-11' : 'top-3'}`}
+        className="absolute left-3 top-3 z-10"
       />
       {isReady && (
         <div style={{ width: packSize.width * scale }}>

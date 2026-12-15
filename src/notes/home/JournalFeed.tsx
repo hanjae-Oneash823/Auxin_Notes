@@ -97,14 +97,14 @@ export function JournalFeed() {
 
   if (entries === null) {
     return (
-      <span className="text-fg-faint" style={{ fontSize: '0.8rem' }}>
+      <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
         loading…
       </span>
     );
   }
   if (entries.length === 0) {
     return (
-      <span className="text-fg-faint" style={{ fontSize: '0.8rem' }}>
+      <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
         couldn't reach nature / cell
       </span>
     );
@@ -120,13 +120,13 @@ export function JournalFeed() {
             title={entry.title}
             className="flex w-full items-baseline gap-2 rounded-row px-1 py-1 text-left transition-colors duration-panel ease-panel hover:bg-border-subtle"
           >
-            <span className="shrink-0 text-fg-faint" style={{ fontSize: '0.72rem' }}>
+            <span className="shrink-0 text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
               {formatDate(entry.date)}
             </span>
-            <span className="min-w-0 flex-1 truncate text-fg-muted" style={{ fontSize: '0.82rem' }}>
+            <span className="min-w-0 flex-1 truncate text-fg-muted" style={{ fontSize: 'var(--font-size-sm)' }}>
               {entry.title}
             </span>
-            <span className="shrink-0 text-fg-faint" style={{ fontSize: '0.68rem' }}>
+            <span className="shrink-0 text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
               {entry.source}
             </span>
           </button>

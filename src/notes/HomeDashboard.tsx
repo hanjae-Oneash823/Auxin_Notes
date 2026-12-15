@@ -1,140 +1,121 @@
-import { fillGreeting, randomGreeting } from './home/greetings';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { invoke } from '@tauri-apps/api/core';
 import { getDb } from '../db/client';
-import { formatCount } from './noteStats';
-import {
-  getRecentNotesRich,
-  getVaultStats,
-  type RecentNoteEntry,
-  type VaultStats,
-} from '../db/queries/dashboard';
-import { listNotes } from '../db/queries/notes';
+import { getRecentNotesRich, type RecentNoteEntry } from '../db/queries/dashboard';
 import { useVaultStore } from '../vault/vaultStore';
 import { useSettingsStore } from '../app/settings/settingsStore';
 import { flyCardToTab } from '../layout/flyToTab';
 import { workspaceTint } from '../layout/workspaces';
 import { usePanelLayoutStore } from '../layout/panelLayoutStore';
 import { useSmoothWheelScroll } from '../layout/useSmoothWheelScroll';
-import { toRelativePath } from '../vault/syncEngine';
-import { buildFolderTree, type FolderNode } from '../vault/folderTree';
-import { FolderBubbleCluster } from './FolderBubbleCluster';
-import { ContinueCard } from './home/ContinueCard';
 import { listPdfSummaries } from '../pdf/pdfEngine';
 import { notePathForPdf } from '../pdf/pdfFiles';
+import { fillGreeting, randomGreeting } from './home/greetings';
+import { ContinueCard } from './home/ContinueCard';
+import { NowSection } from './home/NowSection';
 import { RecentGrid } from './home/RecentGrid';
 import { SectionLabel } from './home/SectionLabel';
-import { JournalFeed } from './home/JournalFeed';
-import { WeatherCard } from './home/WeatherCard';
+import { TodaySection } from './home/TodaySection';
+import { WeatherChip } from './home/WeatherChip';
+import { BADGES } from '../badges/badges';
 
-/** Two lead notes (ContinueCards, side by side), then two 2-column grids: four
- *  more recent notes/canvases and four recent PDFs. */
+/** Zoom for the 88×31 buttons on the dashboard. */
+const BADGE_SCALE = 2;
+
+/** "Pick up where you left off": two lead notes, then a grid of notes, canvases and PDFs. */
 const LEAD_NOTES_COUNT = 2;
-const RECENT_NOTES_COUNT = 4;
-const RECENT_PDFS_COUNT = 4;
+const RECENT_GRID_COUNT = 4;
 /** Notes fetched before dropping the ones fused to a PDF (those are reached
  *  through the PDF), so enough remain to fill the grid. */
 const RECENT_NOTES_FETCH_LIMIT = 40;
-/** Rough words-per-page used only for the "≈ N pages" fun stat — matches
- *  the commonly cited ~250-300 words/page for double-spaced manuscript
- *  text; not meant to be precise. */
-const WORDS_PER_PAGE = 275;
 
 interface HomeDashboardProps {
   vaultRoot: string;
-  noteCount: number;
-  unresolvedCount: number;
   onSelect: (path: string) => void;
   onNewNote: () => void;
   onNewCanvas: () => void;
   onImportPdf: () => void;
+  onOpenPlanner: () => void;
+  onOpenHealth: () => void;
   workspaceNames: string[];
   currentWorkspace: string;
   workspaceColors: Record<string, string | null>;
   onSwitchWorkspace: (name: string) => void;
 }
 
-interface DashboardCardProps {
-  children: ReactNode;
-}
-
-/** Bare wrapper for the header block's analytics and bubble map — the chart
- *  itself is the only ink, with no panel around it. (The sections below the
- *  header are the components in ./home, not boxed cards.) */
-function DashboardCard({ children }: DashboardCardProps) {
-  return <section className="flex flex-col gap-2">{children}</section>;
-}
-
-interface FactTileProps {
-  value: string;
-  label: string;
-  caption?: ReactNode;
-}
-
-/** One cell of the "Fun facts" stat grid — a bold headline value (a number
- *  or a short phrase, e.g. "Night owl") over a sentence-case label, with an
- *  optional smaller caption underneath (a date, a note title). Hover just
- *  tints the tile's own background to signal it's a discrete unit, not a
- *  clickable action. */
-function FactTile({ value, label, caption }: FactTileProps) {
-  return (
-    <div className="flex flex-col gap-0.5 rounded-panel p-2 transition-colors duration-panel ease-panel hover:bg-bg-dashboard-card">
-      <span className="text-fg-prominent" style={{ fontSize: '1.6rem', fontWeight: 700, lineHeight: 1.15 }}>
-        {value}
-      </span>
-      <span className="text-fg-muted" style={{ fontSize: '0.78rem', fontWeight: 600 }}>
-        {label}
-      </span>
-      {caption && (
-        <span className="line-clamp-1 text-fg-faint" style={{ fontSize: '0.76rem' }}>
-          {caption}
-        </span>
-      )}
-    </div>
-  );
-}
-
 interface HeaderActionProps {
-  label: string;
+  children: ReactNode;
   onClick: () => void;
   /** Tints the label with the PDF red. */
   isRed?: boolean;
 }
 
-/** The creators under the welcome header — plain bracketed text, matching the
- *  dashboard's other `[...]` labels (note count, "back to hub view"). */
-function HeaderAction({ label, onClick, isRed = false }: HeaderActionProps) {
-  const tone = isRed
-    ? 'text-accent-link-broken hover:brightness-125'
-    : 'text-fg-faint hover:text-fg-prominent';
+/** A bracketed text button, matching the app's other `[...]` labels. */
+function HeaderAction({ children, onClick, isRed = false }: HeaderActionProps) {
+  const tone = isRed ? 'text-accent-link-broken hover:brightness-125' : 'text-fg-faint hover:text-fg-prominent';
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`transition-colors duration-panel ease-panel ${tone}`}
-      style={{ fontSize: '0.8rem' }}
-    >
-      [{label}]
+    <button type="button" onClick={onClick} className={`transition-colors duration-panel ease-panel ${tone}`}>
+      [{children}]
     </button>
   );
 }
 
+interface WorkspaceSwitcherProps {
+  names: string[];
+  current: string;
+  colors: Record<string, string | null>;
+  onSwitch: (name: string) => void;
+}
+
+function WorkspaceSwitcher({ names, current, colors, onSwitch }: WorkspaceSwitcherProps) {
+  if (names.length < 2) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {names.map((name) => (
+        <button
+          key={name}
+          type="button"
+          onClick={() => onSwitch(name)}
+          className={`rounded-row border px-2 py-0.5 transition-colors duration-panel ease-panel hover:border-border hover:bg-border-subtle hover:text-fg-prominent ${
+            name === current ? 'border-border bg-border-subtle text-fg-prominent' : 'border-border-subtle text-fg-muted'
+          }`}
+          style={{ fontSize: 'var(--font-size-xs)', background: workspaceTint(colors[name], name === current ? 45 : 28) }}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Most recent notes/canvases (minus PDF-fused notes) and PDFs, newest first. */
+async function loadRecent(vaultRoot: string): Promise<{ notes: RecentNoteEntry[]; pdfs: RecentNoteEntry[] }> {
+  const db = await getDb(vaultRoot);
+  const [noteRows, pdfs] = await Promise.all([getRecentNotesRich(db, RECENT_NOTES_FETCH_LIMIT), listPdfSummaries(vaultRoot)]);
+  const fusedNotePaths = new Set(pdfs.map((pdf) => notePathForPdf(pdf.path)));
+  return {
+    notes: noteRows.filter((note) => !fusedNotePaths.has(note.path)),
+    pdfs: pdfs.map((pdf) => ({
+      id: pdf.id, path: pdf.path, title: pdf.title, modified: pdf.modified, tags: [], excerpt: '',
+      isHub: false, isCanvas: false, isPdf: true, sizeBytes: pdf.sizeBytes,
+    })),
+  };
+}
+
 /**
- * The HOME tab's content — a card-grid dashboard: a welcome header with the
- * two note creators beside it, weather, a research feed, and recent notes
- * and PDFs. Distinct from
- * HubView, which is the same idea scoped to one folder via a note's own
- * ```hub config block — this one is always vault-wide and never scoped.
+ * The HOME tab: a daily briefing for the whole suite. Header (date, weather,
+ * greeting, creators), then Now (planner) beside Today (dial, habits, sleep),
+ * then "pick up where you left off" across notes, canvases and PDFs.
+ * Distinct from HubView, which is a folder-scoped notes dashboard.
  */
 export function HomeDashboard({
   vaultRoot,
-  noteCount,
-  unresolvedCount,
   onSelect,
   onNewNote,
   onNewCanvas,
   onImportPdf,
+  onOpenPlanner,
+  onOpenHealth,
   workspaceNames,
   currentWorkspace,
   workspaceColors,
@@ -142,10 +123,9 @@ export function HomeDashboard({
 }: HomeDashboardProps) {
   // Re-rolled each time the dashboard mounts, i.e. every time Home is shown anew.
   const [greeting] = useState(randomGreeting);
-  const [recent, setRecent] = useState<RecentNoteEntry[]>([]);
+  const [recentNotes, setRecentNotes] = useState<RecentNoteEntry[]>([]);
   const [recentPdfs, setRecentPdfs] = useState<RecentNoteEntry[]>([]);
-  const [folderTree, setFolderTree] = useState<FolderNode | null>(null);
-  const [vaultStats, setVaultStats] = useState<VaultStats | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const syncVersion = useVaultStore((state) => state.syncVersion);
   const userName = useSettingsStore((state) => state.userName);
   // Extra side margin grows as sidepanes close: 0 / 1 / 2 closed → +0 / +24 / +48px.
@@ -156,7 +136,7 @@ export function HomeDashboard({
   const scrollRef = useRef<HTMLDivElement>(null);
   useSmoothWheelScroll(scrollRef);
 
-  /** Opens a note and flies the clicked card/bubble into its sidebar tab —
+  /** Opens a note and flies the clicked card into its sidebar tab —
    *  the animation must start first, while `source` still exists. */
   function openNote(path: string, source: Element) {
     flyCardToTab(source, `${vaultRoot}/${path}`);
@@ -165,39 +145,31 @@ export function HomeDashboard({
 
   useEffect(() => {
     let cancelled = false;
-
-    void (async () => {
-      const db = await getDb(vaultRoot);
-      const [recentRows, pdfs, allNotes, folderAbsolutePaths, stats] = await Promise.all([
-        getRecentNotesRich(db, RECENT_NOTES_FETCH_LIMIT),
-        listPdfSummaries(vaultRoot),
-        listNotes(db),
-        invoke<string[]>('list_vault_folders', { root: vaultRoot }),
-        getVaultStats(db),
-      ]);
-      if (cancelled) return;
-      const fusedNotePaths = new Set(pdfs.map((pdf) => notePathForPdf(pdf.path)));
-      setRecent(recentRows.filter((note) => !fusedNotePaths.has(note.path)).slice(0, LEAD_NOTES_COUNT + RECENT_NOTES_COUNT));
-      setRecentPdfs(
-        [...pdfs]
-          .sort((a, b) => b.modified.localeCompare(a.modified))
-          .slice(0, RECENT_PDFS_COUNT)
-          .map((pdf) => ({ id: pdf.id, path: pdf.path, title: pdf.title, modified: pdf.modified, tags: [], excerpt: '', isHub: false, isCanvas: false, isPdf: true, sizeBytes: pdf.sizeBytes })),
-      );
-      const folderPaths = folderAbsolutePaths.map((path) => toRelativePath(vaultRoot, path));
-      setFolderTree(buildFolderTree(allNotes, folderPaths));
-      setVaultStats(stats);
-    })();
-
+    loadRecent(vaultRoot)
+      .then(({ notes, pdfs }) => {
+        if (cancelled) return;
+        setRecentNotes(notes);
+        setRecentPdfs(pdfs);
+        setLoadError(null);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : String(error));
+      });
     return () => {
       cancelled = true;
     };
   }, [vaultRoot, syncVersion]);
 
+  const leadNotes = recentNotes.slice(0, LEAD_NOTES_COUNT);
+  const gridItems = [...recentNotes.slice(LEAD_NOTES_COUNT), ...recentPdfs]
+    .sort((a, b) => b.modified.localeCompare(a.modified))
+    .slice(0, RECENT_GRID_COUNT);
+  const dateLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+
   return (
     <div
       ref={scrollRef}
-      className="no-scrollbar mx-auto flex h-full flex-col gap-4 overflow-y-auto"
+      className="no-scrollbar mx-auto flex h-full flex-col gap-10 overflow-y-auto"
       style={{
         maxWidth: 'var(--width-dashboard-max)',
         transition: 'var(--transition-content-width)',
@@ -207,126 +179,55 @@ export function HomeDashboard({
         paddingRight: `calc(var(--space-content-lg) + ${sideExtra})`,
       }}
     >
-      <div className="mb-12 flex gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          {workspaceNames.length > 1 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {workspaceNames.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => onSwitchWorkspace(name)}
-                  className={`rounded-row border px-2 py-0.5 transition-colors duration-panel ease-panel hover:border-border hover:bg-border-subtle hover:text-fg-prominent ${
-                    name === currentWorkspace
-                      ? 'border-border bg-border-subtle text-fg-prominent'
-                      : 'border-border-subtle text-fg-muted'
-                  }`}
-                  style={{
-                    fontSize: '0.7rem',
-                    background: workspaceTint(workspaceColors[name], name === currentWorkspace ? 45 : 28),
-                  }}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {userName && (
-            <h1 className="text-fg-prominent" style={{ fontSize: '2.4em', fontWeight: 700 }}>
-              {fillGreeting(greeting, userName)}
-            </h1>
-          )}
-          <div className="flex gap-4 text-fg-faint" style={{ fontSize: '0.75rem' }}>
-            <span>
-              [{noteCount} {noteCount === 1 ? 'note' : 'notes'}]
-            </span>
-            {unresolvedCount > 0 && (
-              <span className="text-accent-link-broken">
-                [{unresolvedCount} unresolved {unresolvedCount === 1 ? 'link' : 'links'}]
-              </span>
-            )}
-          </div>
-
-          <div className="-mt-3.5 flex gap-3">
-            <HeaderAction label="New note" onClick={onNewNote} />
-            <HeaderAction label="New canvas" onClick={onNewCanvas} />
-            <HeaderAction label="Import PDF" onClick={onImportPdf} isRed />
-          </div>
-
-          {vaultStats && (
-            <DashboardCard>
-              <div className="grid grid-cols-[max-content_max-content_max-content] gap-x-10 gap-y-3">
-                <FactTile
-                  value={formatCount(vaultStats.totalWords)}
-                  label="Words written"
-                  caption={`≈ ${Math.round(vaultStats.totalWords / WORDS_PER_PAGE).toLocaleString()} pages`}
-                />
-                {vaultStats.longestNote && (
-                  <FactTile
-                    value={formatCount(vaultStats.longestNote.wordCount)}
-                    label="Longest note"
-                    caption={<span className="text-accent-link">{vaultStats.longestNote.title}</span>}
-                  />
-                )}
-                <FactTile value={formatCount(vaultStats.totalLinkCount)} label="Total links" />
-              </div>
-            </DashboardCard>
-          )}
+      <header className="flex flex-col gap-3">
+        <WorkspaceSwitcher names={workspaceNames} current={currentWorkspace} colors={workspaceColors} onSwitch={onSwitchWorkspace} />
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1" style={{ fontSize: 'var(--font-size-sm)' }}>
+          <span className="text-fg-muted">{dateLabel}</span>
+          <WeatherChip />
         </div>
-
-        <div className="flex w-2/5 min-w-0 shrink-0 flex-col justify-center">
-          <DashboardCard>
-            {folderTree && <FolderBubbleCluster key={vaultRoot} root={folderTree} onSelectNote={openNote} />}
-          </DashboardCard>
+        {userName && (
+          <h1 className="text-fg-prominent" style={{ fontSize: '2.4em', fontWeight: 700 }}>
+            {fillGreeting(greeting, userName)}
+          </h1>
+        )}
+        <div className="flex gap-3" style={{ fontSize: 'var(--font-size-sm)' }}>
+          <HeaderAction onClick={onNewNote}>New note</HeaderAction>
+          <HeaderAction onClick={onNewCanvas}>New canvas</HeaderAction>
+          <HeaderAction onClick={onImportPdf} isRed>Import PDF</HeaderAction>
         </div>
+      </header>
+
+      <div className="grid grid-cols-1 gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <NowSection onOpenPlanner={onOpenPlanner} />
+        <TodaySection onOpenHealth={onOpenHealth} />
       </div>
 
-      {recent.length === 0 ? (
-        <span className="px-1 text-fg-faint" style={{ fontSize: '0.75rem' }}>
-          no notes yet
-        </span>
-      ) : (
-        <section className="mb-4 flex flex-col gap-3">
-          <SectionLabel label="Continue writing" />
+      <section className="flex flex-col gap-3 pb-6">
+        <SectionLabel label="Pick up where you left off" />
+        {loadError && (
+          <span className="text-accent-link-broken" style={{ fontSize: 'var(--font-size-sm)' }}>
+            couldn’t load recent notes: {loadError}
+          </span>
+        )}
+        {!loadError && leadNotes.length === 0 && gridItems.length === 0 && (
+          <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>nothing yet</span>
+        )}
+        {leadNotes.length > 0 && (
           <div className="grid grid-cols-1 gap-2 min-[560px]:grid-cols-2">
-            {recent.slice(0, LEAD_NOTES_COUNT).map((note) => (
+            {leadNotes.map((note) => (
               <ContinueCard key={note.path} note={note} onSelect={openNote} />
             ))}
           </div>
-        </section>
-      )}
-
-      <div className="grid grid-cols-1 gap-x-10 gap-y-8 pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
-        {(recent.length > LEAD_NOTES_COUNT || recentPdfs.length > 0) && (
-          <div className="flex min-w-0 flex-col gap-8 lg:col-start-2 lg:row-start-1">
-            {recent.length > LEAD_NOTES_COUNT && (
-              <section className="flex min-w-0 flex-col gap-3">
-                <SectionLabel label="Recent" meta={`${recent.length - LEAD_NOTES_COUNT}`} />
-                <RecentGrid notes={recent.slice(LEAD_NOTES_COUNT)} onSelect={openNote} />
-              </section>
-            )}
-            {recentPdfs.length > 0 && (
-              <section className="flex min-w-0 flex-col gap-3">
-                <SectionLabel label="Recent PDFs" meta={`${recentPdfs.length}`} />
-                <RecentGrid notes={recentPdfs} onSelect={openNote} />
-              </section>
-            )}
-          </div>
         )}
+        {gridItems.length > 0 && <RecentGrid notes={gridItems} onSelect={openNote} />}
+      </section>
 
-        <aside className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-1">
-          <section className="flex flex-col gap-3">
-            <SectionLabel label="Weather" />
-            <WeatherCard />
-          </section>
-
-          <section className="flex flex-col gap-3">
-            <SectionLabel label="Journals" />
-            <JournalFeed />
-          </section>
-        </aside>
-      </div>
+      <section className="flex flex-col gap-3 pb-6">
+        <SectionLabel label="Webring" />
+        <div className="flex flex-wrap gap-3">
+          {BADGES.map((Badge, index) => <Badge key={index} scale={BADGE_SCALE} />)}
+        </div>
+      </section>
     </div>
   );
 }

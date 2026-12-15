@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useHoverTooltip } from '../layout/HoverTooltip';
+import { useHoverTooltip } from '../ui/HoverTooltip';
 
 /** Radius of each button, in on-screen px: constant, so the bundle stays the
  *  same size at every folder level and however much room the view has. */

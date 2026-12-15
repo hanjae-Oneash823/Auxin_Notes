@@ -14,7 +14,7 @@ export function SectionLabel({ label, meta }: SectionLabelProps) {
         className="shrink-0 text-fg-muted"
         style={{
           fontFamily: 'var(--font-family-mono)',
-          fontSize: '0.68rem',
+          fontSize: 'var(--font-size-xs)',
           letterSpacing: 'var(--letter-spacing-label)',
           textTransform: 'uppercase',
         }}
@@ -23,7 +23,7 @@ export function SectionLabel({ label, meta }: SectionLabelProps) {
       </span>
       <span className="h-px flex-1 bg-border-subtle" />
       {meta && (
-        <span className="shrink-0 text-fg-faint" style={{ fontFamily: 'var(--font-family-mono)', fontSize: '0.68rem' }}>
+        <span className="shrink-0 text-fg-faint" style={{ fontFamily: 'var(--font-family-mono)', fontSize: 'var(--font-size-xs)' }}>
           {meta}
         </span>
       )}

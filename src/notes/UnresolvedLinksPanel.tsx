@@ -113,7 +113,7 @@ export function UnresolvedLinksPanel({ vaultRoot, onSelect, onChanged }: Unresol
           <div className="flex items-center justify-between gap-2">
             <span
               className={group.status === 'broken' ? 'text-accent-link-broken' : 'text-accent-tag'}
-              style={{ fontSize: '0.8rem' }}
+              style={{ fontSize: 'var(--font-size-sm)' }}
             >
               {group.targetRaw}
             </span>
@@ -122,7 +122,7 @@ export function UnresolvedLinksPanel({ vaultRoot, onSelect, onChanged }: Unresol
                 type="button"
                 onClick={() => void createNoteForTarget(group)}
                 className="shrink-0 text-fg-muted hover:text-fg-prominent"
-                style={{ fontSize: '0.68rem' }}
+                style={{ fontSize: 'var(--font-size-xs)' }}
               >
                 + create
               </button>
@@ -135,7 +135,7 @@ export function UnresolvedLinksPanel({ vaultRoot, onSelect, onChanged }: Unresol
                 type="button"
                 onClick={() => void pinToCandidate(group, candidate)}
                 className="block w-full truncate px-1 text-left text-accent-link hover:text-fg-prominent"
-                style={{ fontSize: '0.75rem' }}
+                style={{ fontSize: 'var(--font-size-sm)' }}
               >
                 → {candidate.path}
               </button>
@@ -147,7 +147,7 @@ export function UnresolvedLinksPanel({ vaultRoot, onSelect, onChanged }: Unresol
                 type="button"
                 onClick={() => onSelect(ref.path)}
                 className="text-fg-faint hover:text-fg-muted"
-                style={{ fontSize: '0.66rem' }}
+                style={{ fontSize: 'var(--font-size-xs)' }}
               >
                 {ref.title}
               </button>
@@ -156,7 +156,7 @@ export function UnresolvedLinksPanel({ vaultRoot, onSelect, onChanged }: Unresol
         </div>
       ))}
       {status && (
-        <span className="px-2 py-1 text-fg-faint" style={{ fontSize: '0.72rem' }}>
+        <span className="px-2 py-1 text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
           {status}
         </span>
       )}

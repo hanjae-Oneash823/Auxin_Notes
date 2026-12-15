@@ -61,7 +61,7 @@ export function BubbleFolderNameInput({
         top: `${topPercent}%`,
         width: `max(${MIN_WIDTH_PX}px, ${diameterPercent * WIDTH_RATIO}%)`,
         transform: 'translate(-50%, -50%)',
-        fontSize: '0.8rem',
+        fontSize: 'var(--font-size-sm)',
         fontWeight: 600,
       }}
     />

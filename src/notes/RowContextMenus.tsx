@@ -1,6 +1,6 @@
 import type { NoteSummary } from '../db/queries/notes';
 import type { FolderNode } from '../vault/folderTree';
-import { ContextMenu } from '../layout/ContextMenu';
+import { ContextMenu } from '../ui/ContextMenu';
 import { agentMenuItem } from '../terminal/terminalAgent';
 import { agentTargetFromPath } from '../terminal/terminalAgentPrompt';
 import { isInTrash, isTrashFolder } from '../vault/trash';

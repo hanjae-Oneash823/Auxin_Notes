@@ -16,7 +16,7 @@ export function TocPanel({ activePath }: TocPanelProps) {
   if (!activePath || headings.length === 0) {
     return (
       <SidebarPacket title="Contents">
-        <span className="px-2 py-1 text-fg-faint" style={{ fontSize: '0.78rem' }}>
+        <span className="px-2 py-1 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
           No headings
         </span>
       </SidebarPacket>
@@ -38,7 +38,7 @@ export function TocPanel({ activePath }: TocPanelProps) {
           type="button"
           onClick={() => goToHeading(heading.pos)}
           className="truncate rounded-row py-1 pr-2 text-left text-fg-muted transition-colors duration-panel ease-panel hover:bg-border-subtle hover:text-fg-prominent"
-          style={{ fontSize: '0.82rem', paddingLeft: `${8 + (heading.level - 1) * 10}px` }}
+          style={{ fontSize: 'var(--font-size-sm)', paddingLeft: `${8 + (heading.level - 1) * 10}px` }}
         >
           {heading.text}
         </button>

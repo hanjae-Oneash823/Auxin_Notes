@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { motion } from 'framer-motion';
 import { CaretRight, Folder, FolderOpen, SquaresFour, Trash } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { NoteListItem } from './NoteListItem';
 import { getDb } from '../db/client';
 import type { NoteSummary } from '../db/queries/notes';
@@ -11,7 +12,7 @@ import { uniqueFolderName } from '../vault/folderEngine';
 import { RowContextMenus, type RowActionProps, type RowContextMenu } from './RowContextMenus';
 import { ROOT_DROP_ID, useTreeDrag } from './useTreeDrag';
 import { isTrashFolder, TRASH_COLOR_CLASS } from '../vault/trash';
-import { CountBadge } from '../layout/CountBadge';
+import { CountBadge } from '../ui/CountBadge';
 import { flyCardToTab } from '../layout/flyToTab';
 
 const ROW_HEIGHT_PX = 26;
@@ -317,7 +318,7 @@ export function FolderTree({
               if (event.key === 'Enter') commitFolderRename(node.path);
               if (event.key === 'Escape') setRenamingFolderPath(null);
             }}
-            style={{ paddingLeft: indent, fontSize: '0.85rem' }}
+            style={{ paddingLeft: indent, fontSize: 'var(--font-size-md)' }}
             className="w-full rounded-row border border-border-strong bg-transparent px-1 text-left text-fg-prominent outline-none"
           />
         );
@@ -334,7 +335,7 @@ export function FolderTree({
             event.stopPropagation();
             setRowContextMenu({ kind: 'folder', node, x: event.clientX, y: event.clientY });
           }}
-          style={{ paddingLeft: indent, fontSize: '0.85rem' }}
+          style={{ paddingLeft: indent, fontSize: 'var(--font-size-md)' }}
           className={`flex w-full cursor-pointer select-none items-center gap-1.5 truncate rounded-row border px-1.5 py-0.5 text-left transition-colors duration-panel ease-panel ${
             isDropTarget
               ? 'border-accent-link bg-border-subtle text-fg-prominent'
@@ -342,16 +343,16 @@ export function FolderTree({
           } ${isDragging ? 'opacity-40' : ''}`}
         >
           <CaretRight
-            size={11}
+            size={ICON_SIZE.xs}
             weight="bold"
             className={`shrink-0 transition-transform duration-panel ease-panel ${isCollapsed ? '' : 'rotate-90'}`}
           />
           {isTrashFolder(node.path) ? (
-            <Trash size={12} weight="regular" className={`shrink-0 ${TRASH_COLOR_CLASS}`} />
+            <Trash size={ICON_SIZE.sm} weight="regular" className={`shrink-0 ${TRASH_COLOR_CLASS}`} />
           ) : isCollapsed ? (
-            <Folder size={12} weight="regular" className="shrink-0" />
+            <Folder size={ICON_SIZE.sm} weight="regular" className="shrink-0" />
           ) : (
-            <FolderOpen size={12} weight="regular" className="shrink-0" />
+            <FolderOpen size={ICON_SIZE.sm} weight="regular" className="shrink-0" />
           )}
           <span className="flex-1 truncate">{node.name}</span>
           {node.noteCount > 0 && <CountBadge count={node.noteCount} size="sm" tone={isTrashFolder(node.path) ? 'orange' : 'green'} className="mr-1" />}
@@ -384,9 +385,9 @@ export function FolderTree({
             className={`flex w-full items-center gap-1.5 truncate rounded-row py-0.5 pl-1.5 text-left transition-colors duration-panel ease-panel ${
               activePath === row.note.path ? 'bg-border-default text-fg' : 'text-accent-link hover:bg-border-subtle'
             }`}
-            style={{ fontSize: '0.82rem' }}
+            style={{ fontSize: 'var(--font-size-sm)' }}
           >
-            <SquaresFour size={12} weight="bold" className="shrink-0" />
+            <SquaresFour size={ICON_SIZE.sm} weight="bold" className="shrink-0" />
             <span className="truncate">{row.note.title}</span>
           </button>
         </div>
@@ -447,7 +448,7 @@ export function FolderTree({
         className="sidebar-scroll -mr-3.5 min-h-0 flex-1 overflow-y-auto pr-2.5"
       >
         {rows.length === 0 ? (
-          <span className="px-1 text-fg-faint" style={{ fontSize: '0.75rem' }}>
+          <span className="px-1 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
             no notes
           </span>
         ) : (

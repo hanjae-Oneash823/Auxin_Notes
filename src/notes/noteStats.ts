@@ -58,3 +58,10 @@ export function formatFolder(relativePath: string): string {
   const parts = relativePath.split('/').slice(0, -1);
   return parts.length === 0 ? 'Vault' : parts.join(' / ');
 }
+
+const WORDS_PER_MINUTE = 200;
+
+/** Estimated reading time, never below one minute. */
+export function readingMinutes(words: number): number {
+  return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+}

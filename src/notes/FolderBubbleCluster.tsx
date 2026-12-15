@@ -1,8 +1,9 @@
 import { Fragment, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { CaretRight } from '@phosphor-icons/react';
-import { ContextMenu, type ContextMenuItem } from '../layout/ContextMenu';
-import { ConfirmDialog } from '../layout/ConfirmDialog';
+import { ICON_SIZE } from '../design/icons';
+import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { BubbleFolderNameInput } from './BubbleFolderNameInput';
 import { BubbleControls, CONTROL_RADIUS_PX, CONTROLS_SPAN, backButtonCenter } from './BubbleControls';
 import type { FolderNode } from '../vault/folderTree';
@@ -509,7 +510,7 @@ export function FolderBubbleCluster({
     return (
       <div className="relative">
         {breadcrumbBar}
-        <span className="px-1 text-fg-faint" style={{ fontSize: '0.75rem' }}>
+        <span className="px-1 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
           {isAtRoot ? 'no notes yet' : 'empty folder'}
         </span>
       </div>
@@ -758,15 +759,15 @@ export function FolderBubbleCluster({
         >
           {hovered.item.kind === 'folder' ? (
             <>
-              <span className="text-fg-prominent" style={{ fontSize: '0.85rem', fontWeight: 700 }}>
+              <span className="text-fg-prominent" style={{ fontSize: 'var(--font-size-md)', fontWeight: 700 }}>
                 {hovered.item.count} {hovered.item.count === 1 ? 'note' : 'notes'}
               </span>
-              <span className="text-fg-faint" style={{ fontSize: '0.72rem' }}>
+              <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
                 {hovered.item.name}
               </span>
             </>
           ) : (
-            <span className="text-fg-prominent" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+            <span className="text-fg-prominent" style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600 }}>
               {hovered.item.kind === 'note' ? hovered.item.title : ''}
             </span>
           )}
@@ -950,13 +951,13 @@ function Breadcrumbs({ crumbs, onNavigate }: { crumbs: Crumb[]; onNavigate: (pat
     <nav
       aria-label="Folder path"
       className="flex max-w-full items-center gap-1 rounded-row border border-border-subtle bg-bg-panel px-1.5 py-0.5"
-      style={{ fontSize: '0.72rem' }}
+      style={{ fontSize: 'var(--font-size-xs)' }}
     >
       {crumbs.map((crumb, index) => {
         const isCurrent = index === crumbs.length - 1;
         return (
           <Fragment key={crumb.path}>
-            {index > 0 && <CaretRight size={9} weight="bold" className="shrink-0 text-fg-faint" />}
+            {index > 0 && <CaretRight size={ICON_SIZE.xs} weight="bold" className="shrink-0 text-fg-faint" />}
             {isCurrent ? (
               <span aria-current="page" className="max-w-[140px] truncate text-fg-prominent">
                 {crumb.label}

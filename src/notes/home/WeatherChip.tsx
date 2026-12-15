@@ -9,7 +9,7 @@ import {
   type CurrentWeather,
   type WeatherLocation,
 } from './weatherApi';
-import { WEATHER_FONT, WeeklyTempChart } from './WeeklyTempChart';
+const WEATHER_FONT = 'var(--font-family)';
 
 const ENTER_DURATION_S = 0.2;
 
@@ -46,7 +46,7 @@ function LocationSetup({ onSet, onCancel }: LocationSetupProps) {
 
   return (
     <div className="flex flex-col gap-1.5" style={{ fontFamily: WEATHER_FONT }}>
-      <div className="text-fg-muted" style={{ fontSize: '0.8rem' }}>
+      <div className="text-fg-muted" style={{ fontSize: 'var(--font-size-sm)' }}>
         set weather location
       </div>
       <div className="flex items-center gap-2">
@@ -60,25 +60,25 @@ function LocationSetup({ onSet, onCancel }: LocationSetupProps) {
           }}
           placeholder="city name"
           className="rounded-row border border-border-subtle bg-transparent px-2 py-1 text-fg-prominent outline-none focus:border-border"
-          style={{ fontSize: '0.8rem', width: 140 }}
+          style={{ fontSize: 'var(--font-size-sm)', width: 140 }}
         />
         <button
           type="button"
           onClick={() => void submit()}
           disabled={isDisabled}
           className={isDisabled ? 'text-fg-faint' : 'text-fg-prominent'}
-          style={{ fontSize: '0.8rem', cursor: isDisabled ? 'default' : 'pointer' }}
+          style={{ fontSize: 'var(--font-size-sm)', cursor: isDisabled ? 'default' : 'pointer' }}
         >
           set
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="text-fg-faint" style={{ fontSize: '0.8rem' }}>
+          <button type="button" onClick={onCancel} className="text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
             cancel
           </button>
         )}
       </div>
       {error && (
-        <div className="text-accent-link-broken" style={{ fontSize: '0.75rem' }}>
+        <div className="text-accent-link-broken" style={{ fontSize: 'var(--font-size-sm)' }}>
           {error}
         </div>
       )}
@@ -86,10 +86,9 @@ function LocationSetup({ onSet, onCancel }: LocationSetupProps) {
   );
 }
 
-/** Home's weather block: the seven-day chart spans the column, with the city,
- *  temperature and condition overlaid at its top-left. Click the city name to
- *  change it. */
-export function WeatherCard() {
+/** Home header's weather: one quiet line — temperature, condition, city.
+ *  Click the city to change it; with no city set it offers the setup inline. */
+export function WeatherChip() {
   const [location, setLocation] = useState<WeatherLocation | null>(getWeatherLocation);
   const [weather, setWeather] = useState<CurrentWeather | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -113,58 +112,49 @@ export function WeatherCard() {
     };
   }, [location]);
 
-  if (!location || isEditing) {
+  if (isEditing) {
     return (
       <LocationSetup
         onSet={(next) => {
           setLocation(next);
           setIsEditing(false);
         }}
-        onCancel={location ? () => setIsEditing(false) : undefined}
+        onCancel={() => setIsEditing(false)}
       />
     );
   }
 
-  if (status !== 'ready' || !weather) {
+  if (!location) {
     return (
-      <span
-        className={status === 'error' ? 'text-accent-link-broken' : 'text-fg-faint'}
-        style={{ fontSize: '0.8rem', fontFamily: WEATHER_FONT }}
-      >
-        {status === 'error' ? "couldn't reach the weather service" : 'loading…'}
-      </span>
+      <button type="button" onClick={() => setIsEditing(true)} className="text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent">
+        [set weather]
+      </button>
     );
   }
 
-  const header = (
-    <div className="flex flex-col" style={{ fontFamily: WEATHER_FONT }}>
+  return (
+    <motion.span
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: ENTER_DURATION_S, ease: 'easeOut' }}
+      className="flex items-baseline gap-2"
+    >
+      {status === 'ready' && weather ? (
+        <>
+          <span className="text-fg-prominent">{Math.round(weather.tempC)}°</span>
+          <span className="text-fg-muted">{describeWeatherCode(weather.code).toLowerCase()}</span>
+        </>
+      ) : (
+        <span className={status === 'error' ? 'text-accent-link-broken' : 'text-fg-faint'}>{status === 'error' ? 'weather offline' : '…'}</span>
+      )}
       <button
         type="button"
         onClick={() => setIsEditing(true)}
         title="click to change location"
-        className="self-start text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent"
-        style={{ fontSize: '0.75rem' }}
+        className="text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent"
       >
         {location.name}
       </button>
-      <div className="flex items-baseline gap-2">
-        <span className="text-fg-prominent" style={{ fontSize: '1.9rem', fontWeight: 600, lineHeight: 1.15 }}>
-          {Math.round(weather.tempC)}°C
-        </span>
-        <span className="text-fg-muted" style={{ fontSize: '0.85rem' }}>
-          {describeWeatherCode(weather.code)}
-        </span>
-      </div>
-    </div>
-  );
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: ENTER_DURATION_S, ease: 'easeOut' }}
-    >
-      <WeeklyTempChart dates={weather.dailyDates} highs={weather.dailyHigh} lows={weather.dailyLow} header={header} />
-    </motion.div>
+    </motion.span>
   );
 }

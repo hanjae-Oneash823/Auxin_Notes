@@ -1,4 +1,5 @@
 import { FilePdf, Stack } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import type { NoteSummary } from '../db/queries/notes';
 import { PdfSize } from '../pdf/PdfSize';
 
@@ -38,7 +39,7 @@ export function NoteListItem({
           if (event.key === 'Escape') onRenameCancel();
         }}
         className="w-full rounded-row border border-border-strong bg-transparent px-1 text-left text-fg-prominent outline-none"
-        style={{ fontSize: '0.85rem' }}
+        style={{ fontSize: 'var(--font-size-md)' }}
       />
     );
   }
@@ -51,10 +52,10 @@ export function NoteListItem({
       className={`flex w-full items-center gap-1.5 truncate rounded-row px-1.5 py-0.5 text-left transition-colors duration-panel ease-panel ${
         isActive ? 'bg-border-default text-fg' : 'text-fg-muted hover:bg-border-subtle hover:text-fg-prominent'
       }`}
-      style={{ fontSize: '0.85rem' }}
+      style={{ fontSize: 'var(--font-size-md)' }}
     >
-      {note.isPdf && <FilePdf size={12} weight="regular" className="shrink-0 text-accent-link-broken" />}
-      {note.isCanvas && <Stack size={12} weight="regular" className="shrink-0" />}
+      {note.isPdf && <FilePdf size={ICON_SIZE.sm} weight="regular" className="shrink-0 text-accent-link-broken" />}
+      {note.isCanvas && <Stack size={ICON_SIZE.sm} weight="regular" className="shrink-0" />}
       <span className="truncate">
         {note.isPdf && <PdfSize bytes={note.sizeBytes} />}
         {note.title}

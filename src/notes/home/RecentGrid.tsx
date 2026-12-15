@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { ICON_SIZE } from '../../design/icons';
 import type { RecentNoteEntry } from '../../db/queries/dashboard';
 import { trackGlow } from '../../layout/trackGlow';
 import { formatRelativeTime } from '../noteStats';
@@ -21,7 +22,7 @@ const PDF_CARD_CLASS =
 const DEFAULT_CARD_CLASS = 'bg-bg-packet-card hover:bg-bg-packet-active';
 
 const TITLE_STYLE: CSSProperties = {
-  fontSize: '0.85rem',
+  fontSize: 'var(--font-size-md)',
   lineHeight: 1.4,
   display: '-webkit-box',
   WebkitBoxOrient: 'vertical',
@@ -30,7 +31,7 @@ const TITLE_STYLE: CSSProperties = {
 };
 
 const EXCERPT_STYLE: CSSProperties = {
-  fontSize: '0.72rem',
+  fontSize: 'var(--font-size-xs)',
   lineHeight: 1.45,
   display: '-webkit-box',
   WebkitBoxOrient: 'vertical',
@@ -67,14 +68,14 @@ export function RecentGrid({ notes, onSelect }: RecentGridProps) {
             style={{ '--rise-delay': `${STAGGER_BASE_MS + index * STAGGER_MS}ms` } as CSSProperties}
           >
             <div className="flex items-start gap-2">
-              <NoteKindIcon isHub={note.isHub} isCanvas={note.isCanvas} isPdf={note.isPdf} size={15} className="mt-[3px]" />
+              <NoteKindIcon isHub={note.isHub} isCanvas={note.isCanvas} isPdf={note.isPdf} size={ICON_SIZE.md} className="mt-[3px]" />
               <span className="min-w-0 flex-1 break-words font-medium" style={TITLE_STYLE}>
                 {note.isPdf && <PdfSize bytes={note.sizeBytes} />}
                 {note.title}
               </span>
             </div>
             {age && (
-              <span className={`truncate text-fg-faint ${DETAIL_INDENT_CLASS}`} style={{ fontSize: '0.72rem' }}>
+              <span className={`truncate text-fg-faint ${DETAIL_INDENT_CLASS}`} style={{ fontSize: 'var(--font-size-xs)' }}>
                 {age}
               </span>
             )}
@@ -87,7 +88,7 @@ export function RecentGrid({ notes, onSelect }: RecentGridProps) {
             {note.tags.length > 0 && (
               <div className={`flex flex-wrap gap-x-2 pt-0.5 ${DETAIL_INDENT_CLASS}`}>
                 {note.tags.map((tag) => (
-                  <span key={tag} className="text-accent-tag" style={{ fontSize: '0.66rem' }}>
+                  <span key={tag} className="text-accent-tag" style={{ fontSize: 'var(--font-size-xs)' }}>
                     #{tag}
                   </span>
                 ))}

@@ -24,7 +24,7 @@ export function TagBrowser({ vaultRoot, selectedTag, onSelectTag }: TagBrowserPr
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-fg-faint tracking-label uppercase" style={{ fontSize: '0.68rem' }}>
+      <span className="text-fg-faint tracking-label uppercase" style={{ fontSize: 'var(--font-size-xs)' }}>
         [tags]
       </span>
       <div className="flex flex-wrap gap-1">
@@ -38,7 +38,7 @@ export function TagBrowser({ vaultRoot, selectedTag, onSelectTag }: TagBrowserPr
                 ? 'border-accent-tag text-accent-tag'
                 : 'border-border text-fg-muted hover:border-border-strong hover:text-fg-prominent'
             }`}
-            style={{ fontSize: '0.7rem' }}
+            style={{ fontSize: 'var(--font-size-xs)' }}
           >
             #{tag.name} <span className="text-fg-faint">{tag.count}</span>
           </button>
