@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
-import { CountBadge } from './CountBadge';
-import { useHoverTooltip } from './HoverTooltip';
+import { CountBadge } from '../ui/CountBadge';
+import { useHoverTooltip } from '../ui/HoverTooltip';
 
 interface NavRowProps {
   label: string;
@@ -28,9 +28,9 @@ export function NavRow({ label, isActive, onClick, count, buttonRef, children }:
         }}
         {...hoverProps}
         aria-label={label}
-        className={`relative flex h-11 items-center justify-center overflow-hidden rounded-tab transition-colors duration-panel ease-panel hover:bg-bg-packet-active hover:text-fg-prominent ${
-          isActive ? 'bg-bg-packet-active text-fg-prominent' : 'bg-border-subtle text-fg-muted'
-        }`}
+        className={`relative flex h-11 items-center justify-center overflow-hidden rounded-[7px] border border-border-subtle transition-colors duration-panel ease-panel hover:bg-bg-packet-active hover:text-fg-prominent ${
+          isActive ? 'bg-bg-packet-active text-fg-prominent' : 'bg-border-subtle text-fg-muted [&>svg]:opacity-75 hover:[&>svg]:opacity-100'
+        } [&>svg]:transition-opacity`}
       >
         {children}
         {count !== undefined && <CountBadge count={count} size="sm" className="absolute right-0 top-0" />}

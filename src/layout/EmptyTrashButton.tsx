@@ -1,4 +1,5 @@
 import { Fire } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { TRASH_COLOR_CLASS } from '../vault/trash';
 
 /** A flame that empties the trash. A `span` (not a `button`) because it sits
@@ -24,7 +25,7 @@ export function EmptyTrashButton({ onClick }: { onClick: () => void }) {
       }}
       className={`flex shrink-0 items-center rounded-row p-0.5 opacity-70 transition-opacity duration-panel ease-panel hover:opacity-100 ${TRASH_COLOR_CLASS}`}
     >
-      <Fire size={15} weight="fill" />
+      <Fire size={ICON_SIZE.md} weight="fill" />
     </span>
   );
 }

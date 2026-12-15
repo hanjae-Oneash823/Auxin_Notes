@@ -44,11 +44,11 @@ export function FileDock({ files, activePath, onSelect, icon, searchPlaceholder,
         }}
         placeholder={searchPlaceholder}
         className="mx-1 mb-2 shrink-0 rounded-row bg-bg px-2 py-1 text-fg-prominent outline-none placeholder:text-fg-faint"
-        style={{ fontSize: '0.8rem' }}
+        style={{ fontSize: 'var(--font-size-sm)' }}
       />
       <div ref={listRef} className="sidebar-scroll relative -mr-3.5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-2.5">
         {shown.length === 0 && (
-          <span className="px-1 text-fg-faint" style={{ fontSize: '0.75rem' }}>
+          <span className="px-1 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
             {files.length === 0 ? emptyText : noMatchText}
           </span>
         )}

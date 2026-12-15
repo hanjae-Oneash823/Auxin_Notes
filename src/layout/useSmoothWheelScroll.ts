@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { isWheelMouseNotch } from '../editor/extensions/smoothWheelPlugin';
 
 // Same feel as the editor's own smoothWheelPlugin (see its comment for the
@@ -17,7 +17,8 @@ const DEFAULT_LINE_HEIGHT_PX = 16;
  * scroll natively (the OS already smooths it), only a mouse's discrete
  * per-notch jumps get eased toward a target scrollTop.
  */
-export function useSmoothWheelScroll(ref: RefObject<HTMLElement | null>): void {
+export function useSmoothWheelScroll(ref: RefObject<HTMLElement | null>, cancelOnResize = false) {
+  const cancelRef = useRef<() => void>(() => {});
   useEffect(() => {
     const scroller = ref.current;
     if (!scroller) return;
@@ -39,6 +40,14 @@ export function useSmoothWheelScroll(ref: RefObject<HTMLElement | null>): void {
       if (rafId !== null) cancelAnimationFrame(rafId);
       rafId = null;
     };
+    cancelRef.current = cancelGlide;
+
+    let width = scroller.clientWidth;
+    const resizeObserver = cancelOnResize ? new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width !== width) cancelGlide();
+      width = entry.contentRect.width;
+    }) : null;
+    resizeObserver?.observe(scroller);
 
     const step = () => {
       const next = scroller.scrollTop + (target - scroller.scrollTop) * EASE_FACTOR;
@@ -52,6 +61,12 @@ export function useSmoothWheelScroll(ref: RefObject<HTMLElement | null>): void {
     };
 
     const onWheel = (event: WheelEvent) => {
+      // Ctrl/Cmd+wheel is zoom (pinch reports as ctrl+wheel too), not scroll. Stop any glide too:
+      // its target is a pre-zoom scrollTop, so it would drag the zoomed view toward the wrong spot.
+      if (event.ctrlKey || event.metaKey) {
+        cancelGlide();
+        return;
+      }
       if (event.deltaX !== 0 || event.deltaY === 0) return;
       if (!isWheelMouseNotch(event, event.timeStamp - lastTrackpadEventAt)) {
         lastTrackpadEventAt = event.timeStamp;
@@ -70,7 +85,10 @@ export function useSmoothWheelScroll(ref: RefObject<HTMLElement | null>): void {
     scroller.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       scroller.removeEventListener('wheel', onWheel);
+      resizeObserver?.disconnect();
       cancelGlide();
+      cancelRef.current = () => {};
     };
-  }, [ref]);
+  }, [ref, cancelOnResize]);
+  return cancelRef;
 }

@@ -54,12 +54,12 @@ export function FileCard({ file, index, isActive, onSelect, icon, namePrefix, de
     >
       <span className="flex min-w-0 items-center gap-2">
         {icon}
-        <span className="min-w-0 flex-1 truncate font-medium" style={{ fontSize: '0.85rem' }}>
+        <span className="min-w-0 flex-1 truncate font-medium" style={{ fontSize: 'var(--font-size-md)' }}>
           {namePrefix}
           <HighlightedText text={file.title} words={words} />
         </span>
       </span>
-      <span className="mt-0.5 block truncate pl-[23px] text-fg-faint" style={{ fontSize: '0.72rem' }}>
+      <span className="mt-0.5 block truncate pl-[23px] text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
         <HighlightedText text={detail ?? formatFolder(file.path)} words={words} />
       </span>
     </motion.button>

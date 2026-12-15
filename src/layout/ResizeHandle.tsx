@@ -8,7 +8,7 @@ interface ResizeHandleProps {
    *  left-side panel grows as the pointer moves right, a right-side panel
    *  grows as it moves left. */
   side: 'left' | 'right';
-  cssVar: '--width-sidebar-left' | '--width-sidebar-right';
+  cssVar: '--width-sidebar-left' | '--width-sidebar-right' | '--width-agent-rail';
   onResizeEnd: (widthPx: number) => void;
 }
 

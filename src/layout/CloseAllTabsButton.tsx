@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Broom } from '@phosphor-icons/react';
-import { useHoverTooltip } from './HoverTooltip';
+import { ICON_SIZE } from '../design/icons';
+import { useHoverTooltip } from '../ui/HoverTooltip';
 
 interface CloseAllTabsButtonProps {
   isDisabled: boolean;
@@ -37,9 +38,9 @@ export function CloseAllTabsButton({ isDisabled, onConfirm }: CloseAllTabsButton
         className={`flex h-6 items-center justify-center rounded-row text-fg-faint transition-colors duration-panel ease-panel disabled:cursor-default disabled:opacity-30 enabled:hover:text-accent-link-broken ${
           isArmed ? 'px-1.5 text-accent-link-broken' : 'w-6'
         }`}
-        style={{ fontSize: '0.75rem' }}
+        style={{ fontSize: 'var(--font-size-sm)' }}
       >
-        {isArmed ? 'u sure?' : <Broom size={15} />}
+        {isArmed ? 'u sure?' : <Broom size={ICON_SIZE.md} />}
       </button>
       {tooltip}
     </>

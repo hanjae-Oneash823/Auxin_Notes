@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Trash } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { TRASH_COLOR_CLASS } from '../vault/trash';
-import { CountBadge } from './CountBadge';
+import { CountBadge } from '../ui/CountBadge';
 
 interface TrashFooterButtonProps {
   /** Items currently in the bin. */
@@ -49,12 +50,12 @@ export function TrashFooterButton({ trashCount, onOpenTrash, onEmptyTrash }: Tra
         aria-expanded={isOpen}
         className="flex items-center gap-1.5 transition-opacity duration-panel ease-panel opacity-80 hover:opacity-100"
       >
-        <Trash size={17} className={TRASH_COLOR_CLASS} />
+        <Trash size={ICON_SIZE.lg} className={TRASH_COLOR_CLASS} />
         <CountBadge count={trashCount} size="sm" tone="orange" />
       </button>
       {isOpen && (
-        <div role="menu" className="absolute bottom-full left-1/2 z-10 mb-2 w-40 -translate-x-1/2 border border-border bg-bg py-1 text-fg-muted" style={{ fontSize: '0.8rem' }}>
-          <div className="px-3 pb-1 text-fg-faint" style={{ fontSize: '0.7rem' }}>
+        <div role="menu" className="absolute bottom-full left-1/2 z-10 mb-2 w-40 -translate-x-1/2 border border-border bg-bg py-1 text-fg-muted" style={{ fontSize: 'var(--font-size-sm)' }}>
+          <div className="px-3 pb-1 text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
             {trashCount} {trashCount === 1 ? 'item' : 'items'} in trash
           </div>
           <button type="button" role="menuitem" onClick={() => pick(onOpenTrash)} className={`${ROW_CLASS} hover:text-fg-prominent`}>

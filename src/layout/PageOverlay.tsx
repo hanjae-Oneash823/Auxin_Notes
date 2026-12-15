@@ -21,7 +21,7 @@ export function PageOverlay({ isOpen, children }: { isOpen: boolean; children: R
 
   if (!isMounted) return null;
   return (
-    <div className={`absolute inset-0 ${OVERLAY_Z} bg-bg ${isOpen ? 'planner-in' : 'planner-out'}`}>
+    <div className={`absolute inset-0 ${OVERLAY_Z} overflow-hidden bg-bg ${isOpen ? 'planner-in' : 'planner-out'}`}>
       {children}
     </div>
   );
