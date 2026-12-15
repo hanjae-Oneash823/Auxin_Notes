@@ -2,17 +2,30 @@ use base64::{engine::general_purpose, Engine as _};
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
 use serde::Serialize;
 use std::io::{Read, Write};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use tauri::ipc::Channel;
 use tauri::State;
 
-/// One global shell — reopening the panel reuses this rather than spawning a
-/// second shell, so `cd`'d directories and running REPLs survive the panel
-/// being hidden and shown again.
+/// One live process on its own pty. The Terminal layer's shell is the session
+/// `shell`; each agent session in the Agents layer is another. Reopening a
+/// panel reuses the session rather than spawning a second process, so `cd`'d
+/// directories and running REPLs survive the panel being hidden and shown.
 struct PtySession {
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
     child: Box<dyn Child + Send + Sync>,
+    /// Which channel the reader thread streams to — see `SharedChannel`.
+    channel: SharedChannel,
+}
+
+/// What a session's channel carries: output bytes (base64), then one `exit`
+/// when the process has ended and the pty closed.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TerminalEvent {
+    Data(String),
+    Exit,
 }
 
 /// The reader thread outlives any single `terminal_spawn` call, but which
@@ -22,12 +35,11 @@ struct PtySession {
 /// every call, means output always reaches whichever channel is currently
 /// listening instead of the one that happened to be live when the reader
 /// thread was spawned.
-type SharedChannel = Arc<Mutex<Option<Channel<String>>>>;
+type SharedChannel = Arc<Mutex<Option<Channel<TerminalEvent>>>>;
 
 #[derive(Default)]
 pub struct TerminalState {
-    session: Mutex<Option<PtySession>>,
-    channel: SharedChannel,
+    sessions: Mutex<HashMap<String, PtySession>>,
 }
 
 /// A GUI-launched process (this app included, in a packaged build opened
@@ -55,7 +67,7 @@ fn ensure_utf8_locale(cmd: &mut CommandBuilder) {
     }
 }
 
-fn default_shell() -> String {
+pub(crate) fn default_shell() -> String {
     #[cfg(windows)]
     {
         std::env::var("COMSPEC").unwrap_or_else(|_| "powershell.exe".to_string())
@@ -66,33 +78,45 @@ fn default_shell() -> String {
     }
 }
 
-/// Starts the shell on first call; a later call just re-points the output
-/// channel (and resizes) rather than spawning a second shell — the panel
-/// being reopened, or remounted, shouldn't spawn a shell underneath it.
+/// The login shell, or — when `command` is given — the login shell running
+/// just that command (`-lic`, so PATH and aliases from the user's rc files
+/// apply, the same as typing it). Such a session ends when the command does.
+fn shell_command(command: Option<&str>) -> CommandBuilder {
+    let mut cmd = CommandBuilder::new(default_shell());
+    if let Some(command) = command {
+        #[cfg(windows)]
+        cmd.args(["/C", command]);
+        #[cfg(not(windows))]
+        cmd.args(["-lic", command]);
+    }
+    cmd
+}
+
+fn size(cols: u16, rows: u16) -> PtySize {
+    PtySize { rows, cols, pixel_width: 0, pixel_height: 0 }
+}
+
+/// Starts session `id` on first call; a later call for the same id just
+/// re-points its output channel (and resizes) rather than spawning again —
+/// the panel being reopened, or remounted, shouldn't spawn a second process.
 #[tauri::command]
 pub fn terminal_spawn(
     state: State<TerminalState>,
-    channel: Channel<String>,
+    id: String,
+    channel: Channel<TerminalEvent>,
     cwd: Option<String>,
+    command: Option<String>,
     cols: u16,
     rows: u16,
 ) -> Result<(), String> {
-    *state.channel.lock().map_err(|e| e.to_string())? = Some(channel);
-
-    let mut guard = state.session.lock().map_err(|e| e.to_string())?;
-    if let Some(session) = guard.as_ref() {
-        return session
-            .master
-            .resize(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })
-            .map_err(|e| e.to_string());
+    let mut sessions = state.sessions.lock().map_err(|e| e.to_string())?;
+    if let Some(session) = sessions.get(&id) {
+        *session.channel.lock().map_err(|e| e.to_string())? = Some(channel);
+        return session.master.resize(size(cols, rows)).map_err(|e| e.to_string());
     }
 
-    let pty_system = native_pty_system();
-    let pair = pty_system
-        .openpty(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })
-        .map_err(|e| e.to_string())?;
-
-    let mut cmd = CommandBuilder::new(default_shell());
+    let pair = native_pty_system().openpty(size(cols, rows)).map_err(|e| e.to_string())?;
+    let mut cmd = shell_command(command.as_deref());
     ensure_utf8_locale(&mut cmd);
     if let Some(dir) = cwd {
         cmd.cwd(dir);
@@ -106,31 +130,33 @@ pub fn terminal_spawn(
     let writer = pair.master.take_writer().map_err(|e| e.to_string())?;
     let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
 
-    let shared_channel = state.channel.clone();
+    let shared_channel: SharedChannel = Arc::new(Mutex::new(Some(channel)));
+    let thread_channel = shared_channel.clone();
     std::thread::spawn(move || {
+        let send = |event: TerminalEvent| {
+            let current = thread_channel.lock().ok().and_then(|guard| guard.clone());
+            if let Some(ch) = current {
+                let _ = ch.send(event);
+            }
+        };
         let mut buf = [0u8; 4096];
         loop {
             match reader.read(&mut buf) {
                 Ok(0) | Err(_) => break,
-                Ok(n) => {
-                    let encoded = general_purpose::STANDARD.encode(&buf[..n]);
-                    let current = shared_channel.lock().ok().and_then(|guard| guard.clone());
-                    if let Some(ch) = current {
-                        let _ = ch.send(encoded);
-                    }
-                }
+                Ok(n) => send(TerminalEvent::Data(general_purpose::STANDARD.encode(&buf[..n]))),
             }
         }
+        send(TerminalEvent::Exit);
     });
 
-    *guard = Some(PtySession { master: pair.master, writer, child });
+    sessions.insert(id, PtySession { master: pair.master, writer, child, channel: shared_channel });
     Ok(())
 }
 
 #[tauri::command]
-pub fn terminal_write(state: State<TerminalState>, data: String) -> Result<(), String> {
-    let mut guard = state.session.lock().map_err(|e| e.to_string())?;
-    let session = guard.as_mut().ok_or("terminal not running")?;
+pub fn terminal_write(state: State<TerminalState>, id: String, data: String) -> Result<(), String> {
+    let mut sessions = state.sessions.lock().map_err(|e| e.to_string())?;
+    let session = sessions.get_mut(&id).ok_or("terminal not running")?;
     session.writer.write_all(data.as_bytes()).map_err(|e| e.to_string())
 }
 
@@ -150,9 +176,9 @@ pub enum TerminalStatus {
 /// — the shell is a session leader, so its process group id is its pid.
 /// Where the foreground group can't be read (Windows), reports idle.
 #[tauri::command]
-pub fn terminal_status(state: State<TerminalState>) -> Result<TerminalStatus, String> {
-    let guard = state.session.lock().map_err(|e| e.to_string())?;
-    let Some(session) = guard.as_ref() else {
+pub fn terminal_status(state: State<TerminalState>, id: String) -> Result<TerminalStatus, String> {
+    let sessions = state.sessions.lock().map_err(|e| e.to_string())?;
+    let Some(session) = sessions.get(&id) else {
         return Ok(TerminalStatus::None);
     };
     let is_busy = match (session.child.process_id(), session.master.process_group_leader()) {
@@ -166,11 +192,11 @@ pub fn terminal_status(state: State<TerminalState>) -> Result<TerminalStatus, St
 /// `claude` and its children go together) — SIGTERM, or SIGKILL when `force`.
 /// The shell itself is never signalled: nothing happens if it's at its prompt.
 #[tauri::command]
-pub fn terminal_stop(state: State<TerminalState>, force: bool) -> Result<(), String> {
+pub fn terminal_stop(state: State<TerminalState>, id: String, force: bool) -> Result<(), String> {
     #[cfg(unix)]
     {
-        let guard = state.session.lock().map_err(|e| e.to_string())?;
-        let session = guard.as_ref().ok_or("terminal not running")?;
+        let sessions = state.sessions.lock().map_err(|e| e.to_string())?;
+        let session = sessions.get(&id).ok_or("terminal not running")?;
         let (Some(shell), Some(foreground)) = (session.child.process_id(), session.master.process_group_leader())
         else {
             return Ok(());
@@ -186,28 +212,35 @@ pub fn terminal_stop(state: State<TerminalState>, force: bool) -> Result<(), Str
     }
     #[cfg(not(unix))]
     {
-        let _ = (state, force);
+        let _ = (state, id, force);
         Err("stopping the terminal process is not supported on this platform".to_string())
     }
 }
 
 #[tauri::command]
-pub fn terminal_resize(state: State<TerminalState>, cols: u16, rows: u16) -> Result<(), String> {
-    let guard = state.session.lock().map_err(|e| e.to_string())?;
-    let session = guard.as_ref().ok_or("terminal not running")?;
-    session
-        .master
-        .resize(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })
-        .map_err(|e| e.to_string())
+pub fn terminal_resize(state: State<TerminalState>, id: String, cols: u16, rows: u16) -> Result<(), String> {
+    let sessions = state.sessions.lock().map_err(|e| e.to_string())?;
+    let session = sessions.get(&id).ok_or("terminal not running")?;
+    session.master.resize(size(cols, rows)).map_err(|e| e.to_string())
 }
 
-/// Best-effort shutdown, called on app exit — a shell left running after the
-/// window closes would otherwise linger as an orphaned background process.
+/// Ends session `id` (an agent session closed from the Agents layer) and
+/// forgets it. Unknown ids are fine — closing twice is not an error.
 #[tauri::command]
-pub fn terminal_kill(state: State<TerminalState>) -> Result<(), String> {
-    let mut guard = state.session.lock().map_err(|e| e.to_string())?;
-    if let Some(mut session) = guard.take() {
+pub fn terminal_close(state: State<TerminalState>, id: String) -> Result<(), String> {
+    let mut sessions = state.sessions.lock().map_err(|e| e.to_string())?;
+    if let Some(mut session) = sessions.remove(&id) {
         let _ = session.child.kill();
     }
     Ok(())
+}
+
+/// Best-effort shutdown of every session, called on app exit — a process left
+/// running after the window closes would linger as an orphan.
+pub fn terminal_kill_all(state: State<TerminalState>) {
+    if let Ok(mut sessions) = state.sessions.lock() {
+        for (_, mut session) in sessions.drain() {
+            let _ = session.child.kill();
+        }
+    }
 }

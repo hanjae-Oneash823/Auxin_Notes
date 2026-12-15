@@ -1,14 +1,21 @@
 mod commands;
+mod stats;
 mod vault_files;
 mod watcher;
 
+use commands::agent_chat::{chat_close, chat_kill_all, chat_send, chat_spawn, claude_transcript_read, codex_rate_limits_read, agy_usage_read, ChatState};
+use commands::agent_mcp::agent_mcp_endpoint;
+use commands::agy_mcp::{agy_mcp_connect, agy_mcp_connected, agy_step_output};
 use commands::app_config::{get_app_config, set_app_config};
 use commands::popup_panel::{hide_popup_panel, show_popup_panel};
+use commands::rag_map::{rag_map_points, rag_map_save, rag_map_vectors};
+use commands::rag_search::rag_search;
+use commands::rag::{rag_index_file, rag_indexed_files, rag_remove_file, rag_status, RagState};
 use commands::fs_ops::{
     allow_vault_asset_access, copy_image_file, delete_folder, delete_note, ensure_dir, existing_paths, import_file,
     move_folder, print_window, read_file_base64, read_note, rename_note, save_image_data, write_binary_file, write_note,
 };
-use commands::terminal::{terminal_kill, terminal_resize, terminal_spawn, terminal_status, terminal_stop, terminal_write, TerminalState};
+use commands::terminal::{terminal_close, terminal_kill_all, terminal_resize, terminal_spawn, terminal_status, terminal_stop, terminal_write, TerminalState};
 use commands::vault_scan::{list_vault_files, list_vault_folders};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use watcher::{watch_vault, WatcherState};
@@ -25,7 +32,9 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(WatcherState::default())
-        .manage(TerminalState::default());
+        .manage(TerminalState::default())
+        .manage(ChatState::default())
+        .manage(RagState::default());
 
     // Registers `tauri_nspanel`'s own managed state (a panel registry keyed
     // by window label) — required before `commands::popup_panel`'s
@@ -35,6 +44,9 @@ pub fn run() {
 
     builder
         .setup(|app| {
+            if let Err(error) = commands::agent_mcp::start(app.handle()) {
+                eprintln!("[agent_mcp] couldn't start: {error}");
+            }
             let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title("Auxin")
                 .inner_size(1280.0, 832.0);
@@ -58,7 +70,8 @@ pub fn run() {
             let app_handle = app.handle().clone();
             window.on_window_event(move |event| {
                 if let WindowEvent::CloseRequested { .. } = event {
-                    let _ = terminal_kill(app_handle.state::<TerminalState>());
+                    terminal_kill_all(app_handle.state::<TerminalState>());
+                    chat_kill_all(app_handle.state::<ChatState>());
                 }
             });
 
@@ -111,9 +124,27 @@ pub fn run() {
             terminal_spawn,
             terminal_write,
             terminal_resize,
-            terminal_kill,
+            terminal_close,
             terminal_status,
             terminal_stop,
+            chat_spawn,
+            rag_index_file,
+            rag_remove_file,
+            rag_indexed_files,
+            rag_status,
+            rag_search,
+            agent_mcp_endpoint,
+            agy_mcp_connected,
+            agy_mcp_connect,
+            agy_step_output,
+            rag_map_points,
+            rag_map_vectors,
+            rag_map_save,
+            chat_send,
+            chat_close,
+            claude_transcript_read,
+            codex_rate_limits_read,
+            agy_usage_read,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

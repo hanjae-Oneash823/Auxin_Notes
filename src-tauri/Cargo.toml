@@ -33,6 +33,16 @@ tauri-plugin-global-shortcut = "2"
 notify-debouncer-full = "0.7.0"
 base64 = "0.23.1"
 portable-pty = "0.8"
+# Local embeddings for RAG (src/commands/rag.rs); image models off.
+fastembed = { version = "7", default-features = false, features = ["onnx", "ort-download-binaries-native-tls", "hf-hub-native-tls", "onig"] }
+# Same sqlx (and bundled SQLite) tauri-plugin-sql already links; rag.rs opens its own pool on index.sqlite.
+sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio"] }
+tokio = { version = "1", features = ["net", "rt", "sync"] }
+rmcp = { version = "3.13", default-features = false, features = ["server", "macros", "transport-streamable-http-server"] }
+hyper-util = { version = "0.1.22", features = ["server", "http1", "tokio", "service"] }
+uuid = { version = "1.29.3", features = ["v4"] }
+hyper = { version = "1", features = ["server", "http1"] }
+http-body-util = "0.1.5"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

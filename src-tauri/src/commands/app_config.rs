@@ -55,6 +55,14 @@ pub struct AppConfig {
     /// `"4h"` or `"2h"`. `None`/absent means 24h (ClockStrip.tsx).
     #[serde(default)]
     pub clock_range: Option<String>,
+    /// Agent chat text size as a percent of the default (AgentsPane chat).
+    /// `None`/absent means 100.
+    #[serde(default)]
+    pub chat_text_scale_pct: Option<f64>,
+    /// Vault search for the agent chat (src/rag): retrieval and indexing.
+    /// `None`/absent means on.
+    #[serde(default)]
+    pub rag_enabled: Option<bool>,
 }
 
 fn config_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {

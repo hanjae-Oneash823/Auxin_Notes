@@ -1,5 +1,11 @@
+pub mod agent_chat;
+pub mod agent_mcp;
+pub mod agy_mcp;
 pub mod app_config;
 pub mod fs_ops;
 pub mod popup_panel;
+pub mod rag;
+pub mod rag_map;
+pub mod rag_search;
 pub mod terminal;
 pub mod vault_scan;
