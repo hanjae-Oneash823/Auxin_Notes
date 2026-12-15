@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
@@ -15,13 +16,17 @@ import { useVaultStore } from './vault/vaultStore';
 import { useSettingsStore } from './app/settings/settingsStore';
 import { AppShell } from './layout/AppShell';
 import { SidebarNav } from './layout/SidebarNav';
+import { AGENT_TAB_ID, HOME_TAB_ID, workspacePanelTint } from './layout/workspaces';
 import { HealthHabitsView } from './health/HealthHabitsView';
+import { LabView } from './lab/LabView';
+import { isLabPath } from './lab/labFormat';
 import { useHabitStore } from './health/habitStore';
 import { useSleepStore } from './health/sleepStore';
 import { RightPanelHeader } from './layout/RightPanel';
 import { RIGHT_PANEL_LAYERS, usePanelLayoutStore } from './layout/panelLayoutStore';
 import { AnimatePresence } from 'framer-motion';
 import { FileDoc, FilePdf, FilePlus, FolderOpen, FolderPlus, Stack, Tree, X } from '@phosphor-icons/react';
+import { ICON_SIZE } from './design/icons';
 import { animateCloseAll } from './layout/tabCloseAnimation';
 import { animateFolderDelete } from './layout/folderDeleteAnimation';
 import { flyCardToTab } from './layout/flyToTab';
@@ -30,10 +35,11 @@ import { PacketIconButton, SidebarPacket } from './layout/SidebarPacket';
 import { Sidebar } from './layout/Sidebar';
 import { StatusBar } from './layout/StatusBar';
 import { ClockStrip } from './clock/ClockStrip';
-import { HOME_TAB_ID, TabBar, type TabItem } from './layout/TabBar';
+import { TabBar, type TabItem } from './layout/TabBar';
 import { buildTabGroupTree, flattenTabGroups } from './layout/tabGroups';
-import { WindowChrome } from './layout/WindowChrome';
-import { ConfirmDialog } from './layout/ConfirmDialog';
+import { ContentChromeStrip, WindowChrome } from './layout/WindowChrome';
+import { TitleBarActions, TitleBreadcrumb } from './layout/TitleBarContent';
+import { ConfirmDialog } from './ui/ConfirmDialog';
 import { useWorkspaces } from './layout/useWorkspaces';
 import { CloseAllTabsButton } from './layout/CloseAllTabsButton';
 import { WorkspaceSwitcher } from './layout/WorkspaceSwitcher';
@@ -62,13 +68,14 @@ import { SearchPanel } from './search/SearchPanel';
 import { GraphPanel } from './graph/GraphPanel';
 import { Graph2DPanel } from './graph/Graph2DPanel';
 import { TerminalLauncher } from './terminal/TerminalLauncher';
-import { AgentStopConfirm } from './terminal/terminalAgent';
 import { agentTargetFromPath } from './terminal/terminalAgentPrompt';
 import { TerminalPane } from './terminal/TerminalPane';
+import { AgentsPane } from './agents/AgentsPane';
+import { VectorMapPanel } from './rag/VectorMapPanel';
+import { useRagMapStore } from './rag/ragMapStore';
 import { useStickyStore } from './sticky/stickyStore';
 import { useGlobalCaptureShortcut } from './sticky/useGlobalCaptureShortcut';
 import { StickyBoard } from './sticky/StickyBoard';
-import { PlannerAnalyticsPane } from './planner/analytics/PlannerAnalyticsPane';
 import { PageOverlay } from './layout/PageOverlay';
 import { PlannerView } from './planner/PlannerView';
 import { usePlannerStore } from './planner/plannerStore';
@@ -94,7 +101,7 @@ async function fetchUnresolvedCount(vaultRoot: string): Promise<number> {
  *  deriving folders from note paths alone (see folderTree.ts). */
 async function fetchFolders(vaultRoot: string): Promise<string[]> {
   const absolutePaths = await invoke<string[]>('list_vault_folders', { root: vaultRoot });
-  return absolutePaths.map((path) => toRelativePath(vaultRoot, path));
+  return absolutePaths.map((path) => toRelativePath(vaultRoot, path)).filter((path) => !isLabPath(path));
 }
 
 interface VaultReadyProps {
@@ -170,7 +177,8 @@ function VaultReady({
   const [folderPaths, setFolderPaths] = useState<string[]>([]);
   const [unresolvedCount, setUnresolvedCount] = useState(0);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const activePath = activeTabId === HOME_TAB_ID ? null : activeTabId;
+  const isAgentTab = activeTabId === AGENT_TAB_ID;
+  const activePath = activeTabId === HOME_TAB_ID || isAgentTab ? null : activeTabId;
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [renameStatus, setRenameStatus] = useState<{ message: string; isError: boolean } | null>(null);
@@ -182,11 +190,29 @@ function VaultReady({
   // Resets to writing mode on every app launch — not persisted, deliberately.
   const [isReadingMode, setIsReadingMode] = useState(false);
   const [isGraphMode, setIsGraphMode] = useState(false);
+  const isVectorMapOpen = useRagMapStore((state) => state.isOpen);
   const [isGraph2DMode, setIsGraph2DMode] = useState(false);
   const [isStickyMode, setIsStickyMode] = useState(false);
   const [isBubbleMode, setIsBubbleMode] = useState(false);
   const [isPlannerMode, setIsPlannerMode] = useState(false);
   const [isHealthMode, setIsHealthMode] = useState(false);
+  const [isLabMode, setIsLabMode] = useState(false);
+
+  const showMainAgent = isAgentTab && !isVectorMapOpen && !isGraphMode && !isGraph2DMode &&
+    !isStickyMode && !isBubbleMode && !isPlannerMode && !isHealthMode && !isLabMode;
+  const mainAgentRef = useRef<HTMLDivElement>(null);
+  const sidebarAgentRef = useRef<HTMLDivElement>(null);
+  // Keep one mounted pane so changing its location never restarts a chat process.
+  const [agentHost] = useState(() => {
+    const host = document.createElement('div');
+    host.className = 'contents';
+    return host;
+  });
+  useLayoutEffect(() => {
+    const target = showMainAgent ? mainAgentRef.current : sidebarAgentRef.current;
+    target?.appendChild(agentHost);
+    return () => agentHost.remove();
+  }, [agentHost, showMainAgent]);
 
   /** Opens the Planner (switching every other mode off) or closes it; the sidebar button and Cmd+P both run this. */
   const togglePlanner = useCallback(() => {
@@ -194,6 +220,7 @@ function VaultReady({
     setIsStickyMode(false);
     setIsBubbleMode(false);
     setIsHealthMode(false);
+    setIsLabMode(false);
     setIsGraphMode(false);
     setIsGraph2DMode(false);
   }, []);
@@ -201,6 +228,18 @@ function VaultReady({
   /** Opens Health & Habits (switching every other mode off) or closes it; the sidebar button and Cmd+H both run this. */
   const toggleHealth = useCallback(() => {
     setIsHealthMode((mode) => !mode);
+    setIsLabMode(false);
+    setIsPlannerMode(false);
+    setIsStickyMode(false);
+    setIsBubbleMode(false);
+    setIsGraphMode(false);
+    setIsGraph2DMode(false);
+  }, []);
+
+  /** Opens the Lab notebook (switching every other mode off) or closes it; the sidebar button runs this. */
+  const toggleLab = useCallback(() => {
+    setIsLabMode((mode) => !mode);
+    setIsHealthMode(false);
     setIsPlannerMode(false);
     setIsStickyMode(false);
     setIsBubbleMode(false);
@@ -328,22 +367,26 @@ function VaultReady({
    *  the tab list always visible in the sidebar, a click there has to land on
    *  that tab's content, not stay behind the mode. */
   function selectTab(tabId: string) {
+    if (tabId === AGENT_TAB_ID) useRagMapStore.getState().setOpen(false);
     setIsGraphMode(false);
     setIsGraph2DMode(false);
     setIsStickyMode(false);
     setIsBubbleMode(false);
     setIsHealthMode(false);
+    setIsLabMode(false);
     setIsPlannerMode(false);
     setActiveTabId(tabId);
   }
 
   function openRelativePath(relativePath: string) {
+    useRagMapStore.getState().setOpen(false);
     // A note fused to a PDF (search, backlinks, wikilinks all land here by
     // the note's path) opens as that PDF's split view instead.
     const pdfPath = relativePath.endsWith('.md') ? pdfPathForNote(relativePath) : null;
     const target = pdfPath && pdfNotes.some((pdf) => pdf.path === pdfPath) ? pdfPath : relativePath;
     setIsBubbleMode(false);
     setIsHealthMode(false);
+    setIsLabMode(false);
     setIsPlannerMode(false);
     openAbsolutePath(`${vaultRoot}/${target}`);
   }
@@ -634,7 +677,12 @@ function VaultReady({
   /** Shows the folder containing a tab's file in the right panel's file browser. */
   function openTabInFileBrowser(tabId: string) {
     const relative = tabId.startsWith(`${vaultRoot}/`) ? tabId.slice(vaultRoot.length + 1) : tabId;
-    usePanelLayoutStore.getState().setBrowserPath(relative.split('/').slice(0, -1).join('/'));
+    openFolderInFileBrowser(relative.split('/').slice(0, -1).join('/'));
+  }
+
+  /** Opens the right panel's file browser on a vault-relative folder. */
+  function openFolderInFileBrowser(folderPath: string) {
+    usePanelLayoutStore.getState().setBrowserPath(folderPath);
     setFilesView('browser');
     setRightLayer('files');
     if (!isRightSidebarOpen) toggleRightSidebar('right');
@@ -715,6 +763,8 @@ function VaultReady({
     };
   });
 
+  const activeTab = cardTabItems.find((tab) => tab.id === activeTabId) ?? null;
+
   // The content area the keyboard tab shortcuts pan (see panTransition.ts).
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -732,20 +782,21 @@ function VaultReady({
 
       const sidebarOrderedTabs = flattenTabGroups(buildTabGroupTree(cardTabItems), EMPTY_COLLAPSED_PATHS)
         .filter((row) => row.kind === 'tab')
-        .map((row) => row.tab);
+        .map((row) => row.tab.id);
+      sidebarOrderedTabs.splice(1, 0, AGENT_TAB_ID);
 
       const pan = (direction: PanDirection) => {
         if (contentRef.current) panTabContent(contentRef.current, direction);
       };
-      const currentIndex = sidebarOrderedTabs.findIndex((tab) => tab.id === activeTabId);
+      const currentIndex = sidebarOrderedTabs.indexOf(activeTabId);
 
       if (/^Digit[1-9]$/.test(event.code)) {
         const targetIndex = Number(event.code.slice(-1)) - 1;
         const target = sidebarOrderedTabs[targetIndex];
         if (!target) return;
         event.preventDefault();
-        if (target.id !== activeTabId) pan(targetIndex > currentIndex ? 'down' : 'up');
-        selectTab(target.id);
+        if (target !== activeTabId) pan(targetIndex > currentIndex ? 'down' : 'up');
+        selectTab(target);
         return;
       }
 
@@ -759,6 +810,7 @@ function VaultReady({
         setIsStickyMode(false);
         setIsBubbleMode(false);
         setIsHealthMode(false);
+        setIsLabMode(false);
         setIsPlannerMode(false);
         stepWorkspace(event.code === 'ArrowRight' ? 1 : -1);
         return;
@@ -771,7 +823,7 @@ function VaultReady({
         // Direction follows the key, not the index, so wrapping past either
         // end still pans the way the key points.
         pan(delta > 0 ? 'down' : 'up');
-        selectTab(sidebarOrderedTabs[nextIndex].id);
+        selectTab(sidebarOrderedTabs[nextIndex]);
       }
     }
     window.addEventListener('keydown', handleKeyDown);
@@ -817,6 +869,7 @@ function VaultReady({
       sidebar={
         <Sidebar
           side="left"
+          background={workspacePanelTint(workspaceColors[currentWorkspace] ?? null)}
           onResizeEnd={(px) => void setSidebarWidthLeft(px)}
           onSwipe={(direction) => {
             setIsStickyMode(false);
@@ -846,23 +899,26 @@ function VaultReady({
             onSelectHome={() => selectTab(HOME_TAB_ID)}
             isHealthActive={isHealthMode}
             onToggleHealth={toggleHealth}
+            isLabActive={isLabMode}
+            onToggleLab={toggleLab}
             isPdfsOpen={isPdfsOpen}
             onTogglePdfs={() => {
               setIsPdfsOpen((isOpen) => !isOpen);
               setIsCanvasesOpen(false);
             }}
             pdfCount={pdfNotes.length}
-            isCanvasesOpen={isCanvasesOpen}
-            onToggleCanvases={() => {
-              setIsCanvasesOpen((isOpen) => !isOpen);
+            isAgentActive={showMainAgent}
+            onSelectAgent={() => {
               setIsPdfsOpen(false);
+              setIsCanvasesOpen(false);
+              selectTab(AGENT_TAB_ID);
             }}
-            canvasCount={canvasNotes.length}
             isStickyMode={isStickyMode}
             onToggleStickyMode={() => {
               setIsStickyMode((mode) => !mode);
               setIsBubbleMode(false);
               setIsHealthMode(false);
+              setIsLabMode(false);
               setIsPlannerMode(false);
               setIsGraphMode(false);
               setIsGraph2DMode(false);
@@ -872,6 +928,7 @@ function VaultReady({
               setIsBubbleMode((mode) => !mode);
               setIsStickyMode(false);
               setIsHealthMode(false);
+              setIsLabMode(false);
               setIsPlannerMode(false);
               setIsGraphMode(false);
               setIsGraph2DMode(false);
@@ -881,7 +938,7 @@ function VaultReady({
           {/* Positioned so the imported-PDFs popup can overlay exactly the tabs list. */}
           <div className="relative flex min-h-0 flex-1 flex-col">
           <SidebarPacket
-            title="Tabs"
+            title="< Tabs >"
             isFill
             actions={<CloseAllTabsButton isDisabled={cardTabItems.length <= 1} onConfirm={() => void animateCloseAll().then(closeAllTabs)} />}
           >
@@ -920,7 +977,6 @@ function VaultReady({
               // Its scrollbar would show beside the imported-PDFs popup that covers it.
               className={`sidebar-scroll -ml-1.5 -mr-3.5 min-h-0 flex-1 pr-2.5 ${isDockOpen ? '!overflow-y-hidden' : ''}`}
             />
-            <div className="h-px shrink-0 bg-border-subtle" />
           </SidebarPacket>
           <AnimatePresence>
           {isPdfsOpen && (
@@ -931,10 +987,10 @@ function VaultReady({
                 actions={
                   <>
                     <PacketIconButton title="import pdf" onClick={() => void importPdfs('')}>
-                      <FilePdf size={15} />
+                      <FilePdf size={ICON_SIZE.md} />
                     </PacketIconButton>
                     <PacketIconButton title="close" onClick={() => setIsPdfsOpen(false)}>
-                      <X size={14} />
+                      <X size={ICON_SIZE.md} />
                     </PacketIconButton>
                   </>
                 }
@@ -960,10 +1016,10 @@ function VaultReady({
                 actions={
                   <>
                     <PacketIconButton title="new canvas" onClick={() => void createCanvas()}>
-                      <Stack size={15} />
+                      <Stack size={ICON_SIZE.md} />
                     </PacketIconButton>
                     <PacketIconButton title="close" onClick={() => setIsCanvasesOpen(false)}>
-                      <X size={14} />
+                      <X size={ICON_SIZE.md} />
                     </PacketIconButton>
                   </>
                 }
@@ -982,7 +1038,7 @@ function VaultReady({
           )}
           </AnimatePresence>
           </div>
-          <div className="-mt-1.5">
+          <div className="relative -mt-4">
           <PlannerArea
             isActive={isPlannerMode}
             onToggle={togglePlanner}
@@ -995,8 +1051,8 @@ function VaultReady({
           <RightPanelHeader />
           {/* Keyed by layer: switching remounts this wrapper, replaying the slide-in
               from the side of the tab that was picked (see .layer-enter). */}
-          {activeRightLayer !== 'terminal' && (
-            <div key={activeRightLayer} className="layer-enter flex min-h-0 flex-1 flex-col" style={layerEnterStyle}>
+          {activeRightLayer !== 'terminal' && activeRightLayer !== 'agents' && (
+            <div key={activeRightLayer} className="layer-enter sidebar-scroll flex min-h-0 flex-1 flex-col overflow-y-auto" style={layerEnterStyle}>
           {activeRightLayer === 'files' && (
             <SidebarPacket
               title={filesView === 'tree' ? 'Vault' : 'Browser'}
@@ -1006,16 +1062,16 @@ function VaultReady({
                   {filesView === 'tree' && (
                     <>
                       <PacketIconButton title="new note" onClick={() => void createNote()}>
-                        <FilePlus size={15} />
+                        <FilePlus size={ICON_SIZE.md} />
                       </PacketIconButton>
                       <PacketIconButton title="new canvas" onClick={() => void createCanvas()}>
-                        <Stack size={15} />
+                        <Stack size={ICON_SIZE.md} />
                       </PacketIconButton>
                       <PacketIconButton title="new document" onClick={() => void createDocument()}>
-                        <FileDoc size={15} />
+                        <FileDoc size={ICON_SIZE.md} />
                       </PacketIconButton>
                       <PacketIconButton title="import pdf" onClick={() => void importPdfs('')}>
-                        <FilePdf size={15} />
+                        <FilePdf size={ICON_SIZE.md} />
                       </PacketIconButton>
                       <PacketIconButton
                         title="new folder"
@@ -1024,16 +1080,16 @@ function VaultReady({
                           setNewFolderName('');
                         }}
                       >
-                        <FolderPlus size={15} />
+                        <FolderPlus size={ICON_SIZE.md} />
                       </PacketIconButton>
                       <span className="mx-1 h-3.5 w-px bg-border-subtle" />
                     </>
                   )}
                   <PacketIconButton title="folder tree" color={filesView === 'tree' ? 'var(--fg-prominent)' : undefined} onClick={() => setFilesView('tree')}>
-                    <Tree size={15} />
+                    <Tree size={ICON_SIZE.md} />
                   </PacketIconButton>
                   <PacketIconButton title="file browser" color={filesView === 'browser' ? 'var(--fg-prominent)' : undefined} onClick={() => setFilesView('browser')}>
-                    <FolderOpen size={15} />
+                    <FolderOpen size={ICON_SIZE.md} />
                   </PacketIconButton>
                 </>
               }
@@ -1050,7 +1106,7 @@ function VaultReady({
                   }}
                   placeholder="folder name"
                   className="mb-1 w-full rounded-row border border-border bg-transparent px-2 py-1 text-left text-fg-prominent outline-none focus:border-border-strong"
-                  style={{ fontSize: '0.8rem' }}
+                  style={{ fontSize: 'var(--font-size-sm)' }}
                 />
               )}
               {filesView === 'tree' ? <FolderTree {...fileTreeProps} /> : <FileBrowser {...fileTreeProps} />}
@@ -1078,7 +1134,6 @@ function VaultReady({
               </div>
             </>
           )}
-          {activeRightLayer === 'planner' && <PlannerAnalyticsPane />}
             </div>
           )}
           {(hasOpenedTerminal || activeRightLayer === 'terminal') && (
@@ -1090,6 +1145,11 @@ function VaultReady({
               <TerminalPane vaultRoot={vaultRoot} isActive={activeRightLayer === 'terminal'} />
             </div>
           )}
+          <div
+            ref={sidebarAgentRef}
+            className={!showMainAgent && activeRightLayer === 'agents' ? 'layer-enter flex min-h-0 flex-1 flex-col' : 'hidden'}
+            style={layerEnterStyle}
+          />
           {pendingDelete && (
             <ConfirmDialog
               message={
@@ -1124,7 +1184,7 @@ function VaultReady({
           {renameStatus && (
             <span
               className={`${renameStatus.isError ? 'text-accent-link-broken' : 'text-fg-faint'}`}
-              style={{ fontSize: '0.68rem' }}
+              style={{ fontSize: 'var(--font-size-xs)' }}
             >
               [{renameStatus.message}]
             </span>
@@ -1139,16 +1199,30 @@ function VaultReady({
           trashCount={treeNotes.filter((note) => isInTrash(note.path)).length}
           onOpenTrash={openTrash}
           onEmptyTrash={fileTreeProps.onEmptyTrash}
-          activeNoteStats={tabStats.get(activeTabId) ?? null}
-          isReadingMode={isReadingMode}
-          onToggleReadingMode={() => setIsReadingMode((mode) => !mode)}
         />
       }
     >
-      <div className="relative flex h-full flex-col overflow-hidden">
+      {/* isolate: PageOverlay's z-40 stays local, so the left-edge peek (z-35) draws over it. */}
+      <div className="relative isolate flex h-full flex-col overflow-hidden">
+        <ContentChromeStrip
+          left={
+            showMainAgent ? <span className="text-sm text-fg-muted">Agent</span> : activeTab && (
+              <TitleBreadcrumb
+                folderPath={activeTab.folderPath ?? null}
+                label={activeTab.label}
+                onOpenFolder={openFolderInFileBrowser}
+              />
+            )
+          }
+          right={!showMainAgent && <TitleBarActions isReadingMode={isReadingMode} onToggleReadingMode={() => setIsReadingMode((mode) => !mode)} />}
+        />
         <ClockStrip />
-        <div ref={contentRef} className="relative min-h-0 flex-1">
-          {isGraphMode ? (
+        <div ref={contentRef} className={`relative min-h-0 flex-1 ${showMainAgent ? 'bg-bg' : ''}`}>
+          {showMainAgent ? (
+            <div ref={mainAgentRef} className="flex h-full min-w-0 flex-col" />
+          ) : isVectorMapOpen ? (
+            <VectorMapPanel vaultRoot={vaultRoot} onSelect={openRelativePath} />
+          ) : isGraphMode ? (
             <GraphPanel
               vaultRoot={vaultRoot}
               activePath={activeRelativePath}
@@ -1216,7 +1290,7 @@ function VaultReady({
                     type="button"
                     onClick={() => setForceEditPath(null)}
                     className="text-fg-faint hover:text-fg-prominent"
-                    style={{ fontSize: '0.75rem' }}
+                    style={{ fontSize: 'var(--font-size-sm)' }}
                   >
                     [back to hub view]
                   </button>
@@ -1230,18 +1304,23 @@ function VaultReady({
                   onNavigate={openRelativePath}
                   onRenameTitle={renameActiveNote}
                   readOnly={isReadingMode}
+                  meta={
+                    activeTab
+                      ? { folder: activeTab.folder ?? null, modified: activeTab.modified ?? null, words: activeTab.stats?.words ?? null }
+                      : undefined
+                  }
                 />
               </div>
             </div>
           ) : (
             <HomeDashboard
               vaultRoot={vaultRoot}
-              noteCount={allNotes?.length ?? 0}
-              unresolvedCount={unresolvedCount}
               onSelect={openRelativePath}
               onNewNote={() => void createNote()}
               onNewCanvas={() => void createCanvas()}
               onImportPdf={() => void importPdfs('')}
+              onOpenPlanner={togglePlanner}
+              onOpenHealth={toggleHealth}
               workspaceNames={workspaceNames}
               currentWorkspace={currentWorkspace}
               workspaceColors={workspaceColors}
@@ -1250,8 +1329,13 @@ function VaultReady({
           )}
           <PageOverlay isOpen={isPlannerMode}><PlannerView /></PageOverlay>
           <PageOverlay isOpen={isHealthMode}><HealthHabitsView /></PageOverlay>
+          <PageOverlay isOpen={isLabMode}><LabView /></PageOverlay>
         </div>
       </div>
+      {createPortal(
+        <AgentsPane vaultRoot={vaultRoot} onOpenPath={openRelativePath} isMain={showMainAgent} workspaceColor={workspaceColors[currentWorkspace] ?? null} />,
+        agentHost,
+      )}
     </AppShell>
   );
 }
@@ -1274,10 +1358,15 @@ function App() {
     });
   }, [initFromConfig, initSettings, initPanelLayout]);
 
-  // Cmd+B toggles the left panel, Cmd+Opt+B the right. Matched on `code`, not
+  // Cmd+B or Cmd+S toggles the left panel, Cmd+Opt+B the right. Matched on `code`, not
   // `key`: Option+B types a different character on macOS.
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.metaKey && !event.altKey && !event.shiftKey && !event.ctrlKey && event.code === 'KeyS') {
+        event.preventDefault();
+        if (!event.repeat) toggleSidebar('left');
+        return;
+      }
       if (!event.metaKey || event.code !== 'KeyB') return;
       event.preventDefault();
       toggleSidebar(event.altKey ? 'right' : 'left');
@@ -1296,11 +1385,18 @@ function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <WindowChrome />
+      <WindowChrome
+        workspacePicker={{
+          names: workspaces.workspaceNames,
+          current: workspaces.currentWorkspace,
+          colors: workspaces.workspaceColors,
+          onSelect: workspaces.switchWorkspace,
+        }}
+      />
       <div className="min-h-0 flex-1">
         {status === 'loading' && !vaultRoot ? (
           <main className="flex h-full flex-col items-center justify-center">
-            <span className="text-fg-muted tracking-menu uppercase" style={{ fontSize: '0.78rem' }}>
+            <span className="text-fg-muted tracking-menu uppercase" style={{ fontSize: 'var(--font-size-sm)' }}>
               loading…
             </span>
           </main>
@@ -1338,10 +1434,9 @@ function App() {
       </div>
       <TerminalLauncher
         focusedTarget={
-          workspaces.activeTabId === HOME_TAB_ID ? null : agentTargetFromPath(workspaces.activeTabId, false)
+          workspaces.activeTabId === HOME_TAB_ID || workspaces.activeTabId === AGENT_TAB_ID ? null : agentTargetFromPath(workspaces.activeTabId, false)
         }
       />
-      <AgentStopConfirm />
     </div>
   );
 }
