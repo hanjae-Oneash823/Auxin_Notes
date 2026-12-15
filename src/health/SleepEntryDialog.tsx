@@ -59,9 +59,9 @@ export function SleepEntryDialog({ initial, onSave, onClose }: SleepEntryDialogP
         aria-label={title}
         onMouseDown={(event) => event.stopPropagation()}
         className="flex w-[520px] max-w-[92vw] flex-col gap-4 rounded-tab border border-border bg-bg p-4"
-        style={{ fontFamily: 'var(--font-family)', fontSize: '0.85rem' }}
+        style={{ fontFamily: 'var(--font-family)', fontSize: 'var(--font-size-md)' }}
       >
-        <h2 className="font-semibold text-fg-prominent" style={{ fontSize: '0.95rem' }}>{title}</h2>
+        <h2 className="font-semibold text-fg-prominent" style={{ fontSize: 'var(--font-size-md)' }}>{title}</h2>
 
         <div className="flex flex-col gap-1 text-fg-muted">
           Night of (the evening you went to bed)
@@ -71,7 +71,7 @@ export function SleepEntryDialog({ initial, onSave, onClose }: SleepEntryDialogP
         <div className="flex flex-col gap-1 text-fg-muted">
           Asleep → awake
           <SleepTimeBar value={selection} onChange={setSelection} />
-          {hasOffBarTimes && <span className="text-accent-warning" style={{ fontSize: '0.78rem' }}>This night's times are outside the bar (22:00–12:00). Drag to set them again.</span>}
+          {hasOffBarTimes && <span className="text-accent-warning" style={{ fontSize: 'var(--font-size-sm)' }}>This night's times are outside the bar (22:00–12:00). Drag to set them again.</span>}
         </div>
 
         <label className="flex flex-col gap-1 text-fg-muted">

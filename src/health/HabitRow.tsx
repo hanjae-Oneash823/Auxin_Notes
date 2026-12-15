@@ -40,7 +40,7 @@ export function HabitRow({ habit, logs, year, month, numDays, today, onEdit }: H
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: habit.color }} />
         <span className="min-w-0 flex-1 truncate text-fg-prominent" title={habit.name}>{habit.name}</span>
         {isHovered && (
-          <span className="flex shrink-0 gap-2" style={{ fontSize: '0.72rem' }}>
+          <span className="flex shrink-0 gap-2" style={{ fontSize: 'var(--font-size-xs)' }}>
             <button type="button" onClick={onEdit} className="text-fg-faint hover:text-fg-prominent">edit</button>
             <button type="button" onClick={() => archiveHabit(habit.id)} className="text-fg-faint hover:text-accent-link-broken">del</button>
           </span>
@@ -80,10 +80,10 @@ export function HabitRow({ habit, logs, year, month, numDays, today, onEdit }: H
         );
       })}
 
-      <div className="flex h-full shrink-0 items-center justify-center border-l text-fg-muted" style={{ width: GOAL_COL_PX, borderColor: CELL_BORDER, fontSize: '0.78rem' }}>
+      <div className="flex h-full shrink-0 items-center justify-center border-l text-fg-muted" style={{ width: GOAL_COL_PX, borderColor: CELL_BORDER, fontSize: 'var(--font-size-sm)' }}>
         {goal.label}
       </div>
-      <div className="flex h-full shrink-0 items-center justify-center gap-1 border-l" style={{ width: NOW_COL_PX, borderColor: CELL_BORDER, fontSize: '0.78rem' }}>
+      <div className="flex h-full shrink-0 items-center justify-center gap-1 border-l" style={{ width: NOW_COL_PX, borderColor: CELL_BORDER, fontSize: 'var(--font-size-sm)' }}>
         {goal.progress && <span style={{ color: goal.ratio > 0 ? completionColor(goal.ratio) : 'var(--fg-faint)' }}>{goal.progress}</span>}
         {goal.isAchieved === true && <span style={{ color: completionColor(1) }}>✓</span>}
       </div>

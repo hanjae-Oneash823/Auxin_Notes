@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { localDateKey } from '../db/queries/planner/util';
 
 interface SleepDatePickerProps {
@@ -75,7 +76,7 @@ export function SleepDatePicker({ value, onChange, disabledReason }: SleepDatePi
         <div className="absolute left-0 top-full z-20 mt-1 w-[264px] rounded-tab border border-border bg-bg p-2" style={{ boxShadow: 'var(--shadow-float)' }}>
           <div className="mb-1 flex items-center justify-between">
             <button type="button" aria-label="previous month" onClick={() => step(-1)} className="rounded-tab p-1.5 text-fg-muted hover:bg-border-subtle hover:text-fg-prominent">
-              <CaretLeft size={12} />
+              <CaretLeft size={ICON_SIZE.sm} />
             </button>
             <span className="text-fg-prominent">{caption}</span>
             <button
@@ -85,11 +86,11 @@ export function SleepDatePicker({ value, onChange, disabledReason }: SleepDatePi
               onClick={() => step(1)}
               className="rounded-tab p-1.5 text-fg-muted enabled:hover:bg-border-subtle enabled:hover:text-fg-prominent disabled:opacity-30"
             >
-              <CaretRight size={12} />
+              <CaretRight size={ICON_SIZE.sm} />
             </button>
           </div>
 
-          <div className="grid grid-cols-7 text-center text-fg-faint" style={{ fontSize: '0.72rem' }}>
+          <div className="grid grid-cols-7 text-center text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
             {WEEKDAYS.map((weekday) => <span key={weekday} className="py-1">{weekday}</span>)}
           </div>
 
@@ -114,7 +115,7 @@ export function SleepDatePicker({ value, onChange, disabledReason }: SleepDatePi
                     isSelected ? 'text-black' : isOutside ? 'text-fg-faint enabled:hover:bg-border-subtle' : 'text-fg-prominent enabled:hover:bg-border-subtle'
                   }`}
                   style={{
-                    fontSize: '0.8rem',
+                    fontSize: 'var(--font-size-sm)',
                     background: isSelected ? 'var(--accent-link)' : undefined,
                     boxShadow: key === today && !isSelected ? 'inset 0 0 0 1px var(--fg-faint)' : undefined,
                   }}

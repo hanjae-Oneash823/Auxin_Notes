@@ -45,10 +45,10 @@ export function NumericCell({ value, color, ratio, isDisabled, onChange }: Numer
             if (event.key === 'Escape') setDraft(null);
           }}
           className="w-[85%] bg-transparent text-center text-fg-prominent outline-none"
-          style={{ fontSize: '0.75rem' }}
+          style={{ fontSize: 'var(--font-size-sm)' }}
         />
       ) : (
-        <span className={value === null ? 'text-fg-faint' : 'text-fg-prominent'} style={{ fontSize: '0.75rem', opacity: value === null && isDisabled ? 0 : 1 }}>
+        <span className={value === null ? 'text-fg-faint' : 'text-fg-prominent'} style={{ fontSize: 'var(--font-size-sm)', opacity: value === null && isDisabled ? 0 : 1 }}>
           {value ?? '·'}
         </span>
       )}

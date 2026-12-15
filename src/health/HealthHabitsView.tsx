@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CaretLeft, CaretRight, Heartbeat, Moon, Plus } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { localDateKey } from '../db/queries/planner/util';
 import type { Habit, HabitInput, SleepEntry } from '../db/queries/health/types';
 import { HabitForm } from './HabitForm';
@@ -63,21 +64,21 @@ export function HealthHabitsView() {
   }
 
   return (
-    <div className="h-full overflow-auto px-8 py-6" style={{ fontSize: '0.85rem' }}>
+    <div className="h-full overflow-auto px-8 py-6" style={{ fontSize: 'var(--font-size-md)' }}>
       <div className="mx-auto flex w-fit max-w-full flex-col gap-5">
         <div className="flex items-center justify-between gap-6">
-          <h1 className="flex items-center gap-2 font-semibold text-fg-prominent" style={{ fontSize: '1rem' }}>
-            <Heartbeat size={18} style={{ color: HEALTH_PINK }} />
+          <h1 className="flex items-center gap-2 font-semibold text-fg-prominent" style={{ fontSize: 'var(--font-size-lg)' }}>
+            <Heartbeat size={ICON_SIZE.lg} style={{ color: HEALTH_PINK }} />
             Health &amp; habits
           </h1>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setSleepDialog({})} className={ACTION_BUTTON}>
-              <Moon size={14} />
+              <Moon size={ICON_SIZE.md} />
               Log sleep
             </button>
             {tab === 'habits' && (
               <button type="button" onClick={() => setHabitForm({})} className={ACTION_BUTTON}>
-                <Plus size={14} />
+                <Plus size={ICON_SIZE.md} />
                 New habit
               </button>
             )}
@@ -115,9 +116,9 @@ export function HealthHabitsView() {
         ) : (
           <>
             <div className="flex items-center justify-center gap-2">
-              <button type="button" aria-label="previous month" onClick={() => stepMonth(-1)} className="text-fg-faint hover:text-fg-prominent"><CaretLeft size={14} /></button>
-              <span className="min-w-[10rem] text-center text-fg-prominent" style={{ fontSize: '0.95rem' }}>{monthLabel}</span>
-              <button type="button" aria-label="next month" onClick={() => stepMonth(1)} className="text-fg-faint hover:text-fg-prominent"><CaretRight size={14} /></button>
+              <button type="button" aria-label="previous month" onClick={() => stepMonth(-1)} className="text-fg-faint hover:text-fg-prominent"><CaretLeft size={ICON_SIZE.md} /></button>
+              <span className="min-w-[10rem] text-center text-fg-prominent" style={{ fontSize: 'var(--font-size-md)' }}>{monthLabel}</span>
+              <button type="button" aria-label="next month" onClick={() => stepMonth(1)} className="text-fg-faint hover:text-fg-prominent"><CaretRight size={ICON_SIZE.md} /></button>
             </div>
             <div className="overflow-x-auto">
               <HabitGrid year={view.year} month={view.month} today={today} onEdit={(habit) => setHabitForm({ habit })} />

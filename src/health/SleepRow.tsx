@@ -27,7 +27,7 @@ export function SleepRow({ year, month, numDays, today }: SleepRowProps) {
       <div className="sticky left-0 z-10 flex h-full shrink-0 items-center gap-2 bg-bg pr-3" style={{ width: NAME_COL_PX }}>
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SLEEP_COLOR }} />
         <span className="text-fg-prominent">sleep</span>
-        <span className="text-fg-faint" style={{ fontSize: '0.7rem' }}>auto</span>
+        <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>auto</span>
       </div>
       {Array.from({ length: numDays }, (_, index) => {
         const date = dateKey(year, month, index + 1);
@@ -38,7 +38,7 @@ export function SleepRow({ year, month, numDays, today }: SleepRowProps) {
             className="flex h-full shrink-0 items-center justify-center text-fg-prominent"
             style={{
               width: DAY_COL_PX,
-              fontSize: '0.68rem',
+              fontSize: 'var(--font-size-xs)',
               background: hours === undefined ? (date === today ? 'var(--border-subtle)' : 'transparent') : heat(SLEEP_COLOR, longest > 0 ? hours / longest : 0),
             }}
           >
@@ -46,10 +46,10 @@ export function SleepRow({ year, month, numDays, today }: SleepRowProps) {
           </div>
         );
       })}
-      <div className="flex h-full shrink-0 items-center justify-center border-l text-fg-muted" style={{ width: GOAL_COL_PX, borderColor: 'var(--border-subtle)', fontSize: '0.78rem' }}>
+      <div className="flex h-full shrink-0 items-center justify-center border-l text-fg-muted" style={{ width: GOAL_COL_PX, borderColor: 'var(--border-subtle)', fontSize: 'var(--font-size-sm)' }}>
         {target === null ? '—' : `≥${target}h`}
       </div>
-      <div className="flex h-full shrink-0 items-center justify-center gap-1 border-l" style={{ width: NOW_COL_PX, borderColor: 'var(--border-subtle)', fontSize: '0.78rem' }}>
+      <div className="flex h-full shrink-0 items-center justify-center gap-1 border-l" style={{ width: NOW_COL_PX, borderColor: 'var(--border-subtle)', fontSize: 'var(--font-size-sm)' }}>
         <span style={{ color: ratio > 0 ? completionColor(ratio) : 'var(--fg-faint)' }}>{metCount}d</span>
       </div>
     </div>

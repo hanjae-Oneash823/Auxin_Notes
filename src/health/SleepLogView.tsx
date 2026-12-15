@@ -39,8 +39,8 @@ export function SleepLogView({ onEdit }: SleepLogViewProps) {
               <span className="w-8 shrink-0 text-fg-faint">{weekdayOf(entry.date)}</span>
               <span className="text-fg-prominent">{clockOf(entry.sleepStart)} → {clockOf(entry.wakeTime)}</span>
               <span style={{ color: SLEEP_COLOR }}>[{formatHours(hours)}]</span>
-              {isShort && <span className="text-accent-link-broken" style={{ fontSize: '0.78rem' }}>↓ short</span>}
-              {isLate && <span className="text-accent-warning" style={{ fontSize: '0.78rem' }}>↑ late</span>}
+              {isShort && <span className="text-accent-link-broken" style={{ fontSize: 'var(--font-size-sm)' }}>↓ short</span>}
+              {isLate && <span className="text-accent-warning" style={{ fontSize: 'var(--font-size-sm)' }}>↑ late</span>}
             </button>
 
             {isOpen && (

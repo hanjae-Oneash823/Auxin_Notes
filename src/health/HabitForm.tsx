@@ -69,9 +69,9 @@ export function HabitForm({ initial, onSave, onClose }: HabitFormProps) {
         aria-label={initial ? 'Edit habit' : 'New habit'}
         onMouseDown={(event) => event.stopPropagation()}
         className="flex w-[440px] max-w-[92vw] flex-col gap-3 rounded-tab border border-border bg-bg p-4"
-        style={{ fontFamily: 'var(--font-family)', fontSize: '0.85rem' }}
+        style={{ fontFamily: 'var(--font-family)', fontSize: 'var(--font-size-md)' }}
       >
-        <h2 className="font-semibold text-fg-prominent" style={{ fontSize: '0.95rem' }}>{initial ? 'Edit habit' : 'New habit'}</h2>
+        <h2 className="font-semibold text-fg-prominent" style={{ fontSize: 'var(--font-size-md)' }}>{initial ? 'Edit habit' : 'New habit'}</h2>
 
         <input autoFocus value={name} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && submit()} placeholder="Habit name" className={FIELD_CLASS} />
 

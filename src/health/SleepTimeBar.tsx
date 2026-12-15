@@ -43,7 +43,7 @@ export function SleepTimeBar({ value, onChange }: SleepTimeBarProps) {
         {hover !== null && (
           <div
             className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-tab border border-border bg-bg px-1.5 text-fg-prominent"
-            style={{ left: `${hover * 100}%`, fontSize: '0.78rem' }}
+            style={{ left: `${hover * 100}%`, fontSize: 'var(--font-size-sm)' }}
           >
             {posToHHMM(hover)}
           </div>
@@ -87,13 +87,13 @@ export function SleepTimeBar({ value, onChange }: SleepTimeBarProps) {
         </div>
       </div>
 
-      <div className="relative h-4 text-fg-muted" style={{ fontSize: '0.72rem' }}>
+      <div className="relative h-4 text-fg-muted" style={{ fontSize: 'var(--font-size-xs)' }}>
         {TICK_HOURS.filter((hour) => LABELED_HOURS.has(hour)).map((hour) => (
           <span key={hour} className="absolute -translate-x-1/2" style={{ left: `${hourToPos(hour) * 100}%` }}>{String(hour).padStart(2, '0')}</span>
         ))}
       </div>
 
-      <div className="flex min-h-6 justify-end text-fg-faint" style={{ fontSize: '1rem' }}>
+      <div className="flex min-h-6 justify-end text-fg-faint" style={{ fontSize: 'var(--font-size-lg)' }}>
         {value ? (
           <span>
             <span style={{ color: SELECTION_COLOR }}>{posToHHMM(value.start)}</span>

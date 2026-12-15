@@ -44,14 +44,14 @@ export function HabitGrid({ year, month, today, onEdit }: HabitGridProps) {
                 className={`flex w-6 flex-col items-center rounded-tab py-0.5 leading-tight ${isToday ? 'text-black' : date > today ? 'text-fg-faint' : 'text-fg-muted'}`}
                 style={{ background: isToday ? 'var(--accent-link)' : 'transparent' }}
               >
-                <span style={{ fontSize: '0.62rem' }}>{weekdayInitials(year, month, day)}</span>
-                <span style={{ fontSize: '0.82rem' }}>{day}</span>
+                <span style={{ fontSize: 'var(--font-size-2xs)' }}>{weekdayInitials(year, month, day)}</span>
+                <span style={{ fontSize: 'var(--font-size-sm)' }}>{day}</span>
               </div>
             </div>
           );
         })}
-        <div className="flex shrink-0 items-end justify-center pb-1.5 text-fg-faint" style={{ width: GOAL_COL_PX, fontSize: '0.68rem', letterSpacing: 1 }}>GOAL</div>
-        <div className="flex shrink-0 items-end justify-center pb-1.5 text-fg-faint" style={{ width: NOW_COL_PX, fontSize: '0.68rem', letterSpacing: 1 }}>NOW</div>
+        <div className="flex shrink-0 items-end justify-center pb-1.5 text-fg-faint" style={{ width: GOAL_COL_PX, fontSize: 'var(--font-size-xs)', letterSpacing: 1 }}>GOAL</div>
+        <div className="flex shrink-0 items-end justify-center pb-1.5 text-fg-faint" style={{ width: NOW_COL_PX, fontSize: 'var(--font-size-xs)', letterSpacing: 1 }}>NOW</div>
       </div>
 
       <SleepRow year={year} month={month} numDays={numDays} today={today} />
