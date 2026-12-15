@@ -28,6 +28,10 @@ export interface AppConfig {
   user_name: string | null;
   /** How much time the top clock strip shows (a ClockRange); `null` means 24h. */
   clock_range: string | null;
+  /** Agent chat text size, percent of default; `null` means 100. */
+  chat_text_scale_pct: number | null;
+  /** Vault search for the agent chat (retrieval + indexing); `null` means on. */
+  rag_enabled: boolean | null;
 }
 
 export async function getAppConfig(): Promise<AppConfig> {

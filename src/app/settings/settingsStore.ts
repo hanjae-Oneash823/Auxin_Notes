@@ -9,6 +9,18 @@ import {
 } from '../../design/fontOptions';
 
 const DEFAULT_SIDEBAR_WIDTH_PX = 256;
+export const CHAT_TEXT_SCALE_MIN = 80;
+export const CHAT_TEXT_SCALE_MAX = 160;
+const DEFAULT_CHAT_TEXT_SCALE = 100;
+
+function clampChatTextScale(pct: number): number {
+  return Math.min(CHAT_TEXT_SCALE_MAX, Math.max(CHAT_TEXT_SCALE_MIN, Math.round(pct)));
+}
+
+/** `--chat-text-scale` on the root; `.agent-chat` (global.css) scales its type sizes by it. */
+function applyChatTextScale(pct: number): void {
+  document.documentElement.style.setProperty('--chat-text-scale', String(pct / 100));
+}
 export const DEFAULT_THEME_ID = 'dark';
 
 interface SettingsState {
@@ -19,12 +31,18 @@ interface SettingsState {
   userName: string;
   /** How much time the top clock strip shows. */
   clockRange: ClockRange;
+  /** Agent chat text size, percent of default. */
+  chatTextScalePct: number;
+  /** Vault search in the agent chat; off also stops indexing (rag/ragIndex.ts). */
+  isRagEnabled: boolean;
   initFromConfig: () => Promise<void>;
   setFontFamily: (id: string) => Promise<void>;
   setFontSize: (px: number) => Promise<void>;
   setTheme: (id: string) => Promise<void>;
   setUserName: (name: string) => Promise<void>;
   setClockRange: (range: ClockRange) => Promise<void>;
+  setChatTextScale: (pct: number) => Promise<void>;
+  setRagEnabled: (isEnabled: boolean) => Promise<void>;
   setSidebarWidthLeft: (widthPx: number) => Promise<void>;
   setSidebarWidthRight: (widthPx: number) => Promise<void>;
 }
@@ -59,6 +77,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   themeId: DEFAULT_THEME_ID,
   userName: '',
   clockRange: DEFAULT_CLOCK_RANGE,
+  chatTextScalePct: DEFAULT_CHAT_TEXT_SCALE,
+  isRagEnabled: true,
 
   initFromConfig: async () => {
     const config = await getAppConfig();
@@ -68,7 +88,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const userName = config.user_name ?? '';
     applyFont(fontFamilyId, fontSizePx);
     applyTheme(themeId);
-    set({ fontFamilyId, fontSizePx, themeId, userName, clockRange: toClockRange(config.clock_range) });
+    const chatTextScalePct = clampChatTextScale(config.chat_text_scale_pct ?? DEFAULT_CHAT_TEXT_SCALE);
+    applyChatTextScale(chatTextScalePct);
+    set({ fontFamilyId, fontSizePx, themeId, userName, clockRange: toClockRange(config.clock_range), chatTextScalePct, isRagEnabled: config.rag_enabled !== false });
 
     const root = document.documentElement.style;
     root.setProperty('--width-sidebar-left', `${config.sidebar_width_left ?? DEFAULT_SIDEBAR_WIDTH_PX}px`);
@@ -103,6 +125,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setClockRange: async (range: ClockRange) => {
     set({ clockRange: range });
     await patchAppConfig({ clock_range: range });
+  },
+
+  setChatTextScale: async (pct: number) => {
+    const clamped = clampChatTextScale(pct);
+    applyChatTextScale(clamped);
+    set({ chatTextScalePct: clamped });
+    await patchAppConfig({ chat_text_scale_pct: clamped });
+  },
+
+  setRagEnabled: async (isEnabled: boolean) => {
+    set({ isRagEnabled: isEnabled });
+    await patchAppConfig({ rag_enabled: isEnabled });
   },
 
   // No local state for either — nothing reactively displays the panel
