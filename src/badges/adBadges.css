@@ -1,0 +1,378 @@
+/* Spam-ad and 90s-web parody buttons. Same rules as badges.css: steps and
+ * step-end only, and each button's base styles are its punchline frame. */
+
+/* ---------- A. One weird trick: snail  (4s) ---------- */
+
+.b-snailad {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: #fff;
+  color: #222;
+}
+.b-snailad-photo {
+  position: relative;
+  flex-shrink: 0;
+  width: 24px;
+  height: 27px;
+  background: linear-gradient(#bfe3ff 0 62%, #7cc46a 62%);
+  box-shadow: inset 0 0 0 1px #999;
+}
+.b-snailad-photo .b-sprite {
+  position: absolute;
+  bottom: 3px;
+  left: 1px;
+}
+.b-snailad-copy {
+  position: relative;
+  flex: 1;
+}
+.b-snailad-pitch {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: 1px;
+  opacity: 0;
+  animation: b-snailad-pitch 4s step-end infinite;
+}
+@keyframes b-snailad-pitch {
+  0% { opacity: 1; }
+  55% { opacity: 0; }
+}
+.b-snailad-link {
+  color: #1a0dab;
+  text-decoration: underline;
+}
+.b-snailad-hate {
+  position: absolute;
+  inset: 0;
+  padding-top: 3px;
+  text-align: center;
+  font-size: 10px;
+  line-height: 10px;
+  color: #e00;
+  background: #ffef00;
+  animation: b-snailad-hate 4s step-end infinite;
+}
+@keyframes b-snailad-hate {
+  0% { opacity: 0; }
+  55% { opacity: 1; color: #e00; background: #ffef00; }
+  65% { color: #ffef00; background: #e00; }
+  75% { color: #e00; background: #ffef00; }
+  85% { color: #ffef00; background: #e00; }
+  95% { color: #e00; background: #ffef00; }
+}
+
+/* ---------- B. Doctors hate this tangerine  (4s) ---------- */
+
+.b-tangad {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 3px 0 4px;
+  background: #fffbe8;
+  color: #333;
+}
+.b-tangad-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+.b-tangad-head {
+  font-size: 11px;
+  line-height: 10px;
+  color: #ff6a00;
+}
+.b-tangad-claim {
+  color: #1d8a2e;
+  opacity: 0;
+  animation: b-tangad-claim 4s step-end infinite;
+}
+@keyframes b-tangad-claim {
+  0% { opacity: 1; }
+  60% { opacity: 0; }
+}
+.b-tangad-stamp {
+  padding-left: 1px;
+  color: #fff;
+  background: #d00;
+  animation: b-tangad-stamp 4s step-end infinite;
+}
+@keyframes b-tangad-stamp {
+  0% { opacity: 0; }
+  60% { opacity: 1; }
+  65% { opacity: 0; }
+  70% { opacity: 1; }
+}
+
+/* ---------- C. Lost poster  (5s) ---------- */
+
+.b-lost {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 3px 0;
+  background: #f4efe2;
+  color: #222;
+}
+.b-lost-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 17px;
+}
+.b-lost-title {
+  font-size: 15px;
+}
+.b-lost-what {
+  line-height: 8px;
+}
+.b-lost-tabs {
+  position: relative;
+  display: flex;
+  height: 10px;
+  margin-top: 2px;
+  border-top: 1px dashed #888;
+}
+.b-lost-tabs span {
+  flex: 1;
+  border-right: 1px dashed #888;
+  /* A 1px column of "phone number" marks down each tab. */
+  background: repeating-linear-gradient(#555 0 1px, transparent 1px 2px) center 2px / 1px 5px no-repeat;
+}
+/* Paper-colored cover that grows a tab at a time: tabs get torn off. */
+.b-lost-tabs::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  background: #f4efe2;
+  animation: b-lost-tear 5s infinite;
+}
+@keyframes b-lost-tear {
+  0% { width: 0; animation-timing-function: steps(7, end); }
+  85%, 100% { width: 100%; }
+}
+
+/* ---------- D. Under construction  (4s, stripes 0.8s) ---------- */
+
+.b-build {
+  display: flex;
+  flex-direction: column;
+  background: #ffd400;
+  color: #111;
+}
+.b-build-stripes {
+  flex-shrink: 0;
+  height: 4px;
+  background: repeating-linear-gradient(-45deg, #111 0 3px, #ffd400 3px 6px);
+  animation: b-build-stripes 0.8s steps(6) infinite;
+}
+@keyframes b-build-stripes {
+  /* One stripe period along x: 6px / sin(45°). */
+  to { background-position: 8.485px 0; }
+}
+.b-build-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.b-build-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 62px;
+  text-align: center;
+}
+.b-build-head {
+  font-size: 10px;
+}
+.b-build-soon {
+  opacity: 0;
+  animation: b-build-soon 4s step-end infinite;
+}
+@keyframes b-build-soon {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.b-build-since {
+  color: #b00;
+  animation: b-build-since 4s step-end infinite;
+}
+@keyframes b-build-since {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+/* ---------- E. Prize scam  (5s, headline flash 0.5s) ---------- */
+
+.b-prize {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding-top: 1px;
+  background: #fff36b;
+  color: #0033cc;
+  text-align: center;
+}
+.b-prize-head {
+  font-size: 11px;
+  line-height: 10px;
+  color: #e00;
+  animation: b-prize-flash 0.5s step-end infinite;
+}
+@keyframes b-prize-flash {
+  50% { color: #0033cc; }
+}
+.b-prize-before {
+  opacity: 0;
+  animation: b-prize-before 5s step-end infinite;
+}
+@keyframes b-prize-before {
+  0% { opacity: 1; }
+  60% { opacity: 0; }
+}
+.b-prize-after {
+  animation: b-prize-after 5s step-end infinite;
+}
+@keyframes b-prize-after {
+  0% { opacity: 0; }
+  60% { opacity: 1; }
+}
+.b-prize-button {
+  position: relative;
+  width: 64px;
+  height: 9px;
+  color: #000;
+  background: #c0c0c0;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #404040;
+  animation: b-prize-press 5s step-end infinite;
+}
+@keyframes b-prize-press {
+  55% { box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #fff; }
+  62% { box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #404040; }
+}
+.b-prize-button > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.b-prize-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  transform: translate(72px, 23px);
+  animation: b-prize-cursor 5s infinite;
+}
+@keyframes b-prize-cursor {
+  0% { transform: translate(84px, 34px); animation-timing-function: steps(6, end); }
+  45%, 100% { transform: translate(72px, 23px); }
+}
+
+/* ---------- F. Blue screen  (6s) ---------- */
+
+.b-bsod {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  background: #0a5bd6;
+  color: #fff;
+}
+.b-bsod-face {
+  font-size: 20px;
+  line-height: 20px;
+}
+.b-bsod-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+.b-bsod-before {
+  opacity: 0;
+  animation: b-bsod-before 6s step-end infinite;
+}
+@keyframes b-bsod-before {
+  0% { opacity: 1; }
+  65% { opacity: 0; }
+}
+.b-bsod-after {
+  animation: b-bsod-after 6s step-end infinite;
+}
+@keyframes b-bsod-after {
+  0% { opacity: 0; }
+  65% { opacity: 1; }
+}
+.b-bsod-pct {
+  overflow: hidden;
+}
+.b-bsod-pct > span {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-40px);
+  animation: b-bsod-pct 6s step-end infinite;
+}
+@keyframes b-bsod-pct {
+  0% { transform: translateY(0); }
+  10% { transform: translateY(-8px); }
+  20% { transform: translateY(-16px); }
+  30% { transform: translateY(-24px); }
+  40% { transform: translateY(-32px); }
+  50% { transform: translateY(-40px); }
+}
+
+/* ---------- G. Legally distinct rock  (4s) ---------- */
+
+.b-rock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 5px;
+  background: #1b1030;
+  color: #d8c8ff;
+}
+.b-rock-gem {
+  filter: hue-rotate(-150deg);
+  animation: b-rock-gem 4s step-end infinite;
+}
+@keyframes b-rock-gem {
+  0% { filter: none; }
+  50% { filter: hue-rotate(-150deg); }
+}
+.b-rock-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+.b-rock-head {
+  font-size: 12px;
+  line-height: 11px;
+  color: #fff;
+}
+.b-rock-before {
+  opacity: 0;
+  animation: b-rock-before 4s step-end infinite;
+}
+@keyframes b-rock-before {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.b-rock-after {
+  color: #7dffa0;
+  animation: b-rock-after 4s step-end infinite;
+}
+@keyframes b-rock-after {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+}

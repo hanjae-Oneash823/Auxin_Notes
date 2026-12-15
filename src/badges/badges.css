@@ -1,0 +1,469 @@
+/* 88×31 web buttons. Every motion uses steps()/step-end so it jumps frame
+ * to frame like an old GIF. Base (un-animated) styles are each button's
+ * resting frame, which is what reduced-motion users see. */
+
+.badge {
+  position: relative;
+  flex-shrink: 0;
+  width: 88px;
+  height: 31px;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: 'Silkscreen', monospace;
+  font-size: 8px;
+  line-height: 8px;
+  -webkit-font-smoothing: none;
+  image-rendering: pixelated;
+  user-select: none;
+  white-space: nowrap;
+}
+.badge * {
+  box-sizing: border-box;
+}
+/* The bevel sits above the content so backgrounds and overlays can't hide it;
+ * the gray bottom/right edge stays visible on both light and black buttons. */
+.badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.6), inset -1px -1px 0 #808080;
+}
+
+/* Headlines: heavy sans, the way real 88×31s shout. Pixel font stays for small print. */
+.b-big {
+  font-family: 'Inter', sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge,
+  .badge * {
+    animation: none !important;
+  }
+}
+
+/* ---------- 1. Agent wants to: rm -rf vault/  (4s) ---------- */
+
+.b-agent {
+  background: #c0c0c0;
+  color: #000;
+  padding: 1px;
+}
+.b-agent-title {
+  height: 8px;
+  padding: 0 2px;
+  background: #000080;
+  color: #fff;
+}
+.b-agent-field {
+  display: flex;
+  align-items: center;
+  height: 9px;
+  margin: 1px 2px 0;
+  padding: 0 2px;
+  background: #fff;
+  box-shadow: inset 1px 1px 0 #808080;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  color: #d00000;
+}
+.b-agent-cmd {
+  display: inline-block;
+  width: 13ch;
+  overflow: hidden;
+  white-space: nowrap;
+  animation: b-agent-type 4s infinite;
+}
+@keyframes b-agent-type {
+  0% { width: 0; animation-timing-function: steps(13, end); }
+  45%, 100% { width: 13ch; }
+}
+.b-agent-cursor {
+  width: 4px;
+  height: 7px;
+  margin-left: 1px;
+  background: #000;
+  animation: b-blink 0.5s step-end infinite;
+}
+.b-agent-buttons {
+  display: flex;
+  gap: 1px;
+  margin-top: 1px;
+}
+.b-agent-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 9px;
+  padding: 0 1px;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #404040;
+  animation-duration: 4s;
+  animation-iteration-count: infinite;
+  animation-timing-function: step-end;
+}
+.b-agent-yes {
+  animation-name: b-agent-yes;
+}
+.b-agent-always {
+  flex: 1;
+  background: #000080;
+  color: #fff;
+  box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #fff;
+  animation-name: b-agent-always;
+}
+@keyframes b-agent-yes {
+  50% { background: #000080; color: #fff; }
+  70% { background: #c0c0c0; color: #000; }
+}
+@keyframes b-agent-always {
+  0% { background: #c0c0c0; color: #000; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #404040; }
+  70% { background: #000080; color: #fff; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #404040; }
+  85% { background: #000080; color: #fff; box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #fff; }
+}
+
+/* ---------- 2. CONTINUE? countdown  (6s) ---------- */
+
+.b-continue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3px 0 4px;
+  background: #000;
+  color: #5ef2e6;
+}
+.b-continue-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.b-continue-head {
+  font-size: 11px;
+  color: #ffd800;
+}
+.b-continue-digit {
+  position: relative;
+  width: 16px;
+  height: 22px;
+  overflow: hidden;
+  font-family: 'DSEG7 Classic', monospace;
+  font-size: 20px;
+  line-height: 22px;
+  -webkit-font-smoothing: antialiased;
+}
+.b-continue-ghost {
+  position: absolute;
+  color: #3a0000;
+}
+.b-continue-strip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  color: #ff2a2a;
+  animation: b-continue-count 6s infinite;
+}
+@keyframes b-continue-count {
+  /* 10 digits × 22px line; land on "0" at 72%, GAME OVER covers the rest. */
+  0% { transform: translateY(0); animation-timing-function: steps(9, end); }
+  72%, 100% { transform: translateY(-198px); }
+}
+.b-continue-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  color: #ff2a2a;
+  font-family: 'Inter', sans-serif;
+  font-weight: 900;
+  font-size: 12px;
+  -webkit-font-smoothing: antialiased;
+  opacity: 0;
+  animation: b-continue-over 6s step-end infinite;
+}
+@keyframes b-continue-over {
+  80% { opacity: 1; }
+  85% { opacity: 0; }
+  90% { opacity: 1; }
+  98% { opacity: 0; }
+}
+
+/* ---------- 3. TAB HOARDERS webring  (marquee 2.8s, count 5s) ---------- */
+
+.b-webring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 2px;
+  background: #2b1660;
+  color: #ffd84a;
+}
+.b-webring-title {
+  font-size: 10px;
+}
+.b-webring-lane {
+  width: 80px;
+  height: 7px;
+  margin: 2px 0 2px;
+  overflow: hidden;
+  border-bottom: 1px solid #8a7cff;
+}
+.b-webring-tabs {
+  display: flex;
+  gap: 2px;
+  width: max-content;
+  padding-top: 1px;
+  animation: b-webring-scroll 2.8s steps(42) infinite;
+}
+.b-webring-tabs span {
+  width: 10px;
+  height: 6px;
+  border-radius: 2px 2px 0 0;
+}
+@keyframes b-webring-scroll {
+  /* One set = 7 tabs × (10px + 2px gap). */
+  to { transform: translateX(-84px); }
+}
+.b-webring-nav {
+  display: flex;
+  gap: 3px;
+  color: #fff;
+}
+.b-webring-count {
+  height: 8px;
+  overflow: hidden;
+  color: #5ef2e6;
+}
+.b-webring-count-strip {
+  display: flex;
+  flex-direction: column;
+  animation: b-webring-tick 5s steps(9, end) infinite;
+}
+@keyframes b-webring-tick {
+  /* 10 counts × 8px line. */
+  to { transform: translateY(-72px); }
+}
+
+/* ---------- 4. HOT [[LINKS]]  (2s) ---------- */
+
+.b-hot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding-top: 1px;
+  background: #000;
+  color: #fff;
+}
+.b-hot::after {
+  box-shadow: inset 0 0 0 1px #ff2e88;
+}
+.b-hot-head {
+  font-size: 11px;
+  line-height: 11px;
+  color: #ff2e88;
+  animation: b-hot-cycle 0.9s step-end infinite;
+}
+@keyframes b-hot-cycle {
+  33% { color: #ffe600; }
+  66% { color: #00e5ff; }
+}
+.b-hot-tail {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  text-align: center;
+}
+.b-hot-tail > span {
+  position: absolute;
+  inset: 0;
+}
+/* TONIGHT? shows for the first second, 0 BACKLINKS for the second. */
+.b-hot-tonight {
+  color: #ffe600;
+  animation: b-hot-out 2s step-end infinite;
+}
+.b-hot-backlinks {
+  color: #ff2e88;
+  opacity: 0;
+  animation: b-hot-in 2s step-end infinite;
+}
+@keyframes b-hot-out {
+  50% { opacity: 0; }
+}
+@keyframes b-hot-in {
+  50% { opacity: 1; }
+}
+.b-hot-heart {
+  display: inline-block;
+  vertical-align: -1px;
+  animation: b-hot-pulse 0.5s step-end infinite;
+}
+@keyframes b-hot-pulse {
+  50% { transform: scale(1.4); }
+}
+
+/* ---------- shared ---------- */
+
+@keyframes b-blink {
+  50% { opacity: 0; }
+}
+
+/* ---------- shared parts: sprites, rolling slots, stacked lines ---------- */
+
+.b-sprite {
+  display: block;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.b-sprite-strip {
+  display: block;
+  animation: b-slide var(--b-ms) steps(var(--b-n)) infinite;
+}
+@keyframes b-slide {
+  to { transform: translateX(var(--b-to)); }
+}
+/* A one-line window onto a column of values, moved by translateY. */
+.b-roll,
+.b-ctx-pct {
+  display: inline-block;
+  height: 8px;
+  overflow: hidden;
+  vertical-align: top;
+}
+.b-roll > span,
+.b-ctx-pct > span {
+  display: flex;
+  flex-direction: column;
+}
+.b-roll > span {
+  animation: b-roll var(--b-ms) steps(var(--b-n)) infinite;
+}
+@keyframes b-roll {
+  to { transform: translateY(var(--b-to)); }
+}
+/* Lines that take turns in the same 8px slot. */
+.b-stack {
+  position: relative;
+  align-self: stretch;
+  height: 8px;
+}
+.b-stack > * {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- 5. CONTEXT 87% → compacting → who are you  (7s) ---------- */
+
+.b-ctx {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 4px 0;
+  background: #0b1020;
+  color: #e8e8e8;
+}
+.b-ctx-used {
+  animation: b-ctx-used 7s step-end infinite;
+}
+@keyframes b-ctx-used {
+  0% { opacity: 1; }
+  60% { opacity: 0; }
+  80% { opacity: 1; }
+}
+.b-ctx-compact {
+  color: #ffd800;
+  opacity: 0;
+  animation: b-ctx-compact 7s step-end infinite;
+}
+@keyframes b-ctx-compact {
+  0% { opacity: 0; }
+  60% { opacity: 1; }
+  65% { opacity: 0; }
+  70% { opacity: 1; }
+  75% { opacity: 0; }
+}
+.b-ctx-top {
+  height: 10px;
+  font-size: 10px;
+}
+.b-ctx-pct {
+  height: 10px;
+  color: #d97757;
+}
+.b-ctx-pct > span {
+  transform: translateY(-50px);
+  animation: b-ctx-pct 7s step-end infinite;
+}
+@keyframes b-ctx-pct {
+  0% { transform: translateY(0); }
+  12% { transform: translateY(-10px); }
+  24% { transform: translateY(-20px); }
+  36% { transform: translateY(-30px); }
+  48% { transform: translateY(-40px); }
+  80% { transform: translateY(-50px); }
+}
+.b-ctx-bar {
+  height: 5px;
+  padding: 1px;
+  box-shadow: inset 0 0 0 1px #6a7090;
+}
+.b-ctx-fill {
+  width: 3%;
+  height: 100%;
+  background: #d97757;
+  animation: b-ctx-fill 7s step-end infinite;
+}
+@keyframes b-ctx-fill {
+  0% { width: 87%; }
+  12% { width: 90%; }
+  24% { width: 93%; }
+  36% { width: 96%; background: #ff3b3b; }
+  48% { width: 99%; background: #ff3b3b; }
+  80% { width: 3%; background: #d97757; }
+}
+.b-ctx-before {
+  color: #7ed957;
+  opacity: 0;
+  animation: b-ctx-before 7s step-end infinite;
+}
+@keyframes b-ctx-before {
+  0% { opacity: 1; }
+  80% { opacity: 0; }
+}
+.b-ctx-after {
+  color: #5ef2e6;
+  animation: b-ctx-after 7s step-end infinite;
+}
+@keyframes b-ctx-after {
+  0% { opacity: 0; }
+  80% { opacity: 1; }
+}
+
+/* ---------- 6. Thinking spinner  (spinner 0.6s, verbs + tokens 6s) ---------- */
+
+.b-spin {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 4px 0;
+  background: #262624;
+  color: #d97757;
+}
+.b-spin-head {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 10px;
+}
+.b-spin-verb {
+  font-size: 9px;
+}
+.b-spin-dim {
+  color: #9a9488;
+}
