@@ -16,6 +16,10 @@ interface TocState {
    *  highlight the heading currently on screen, scrollspy-style. */
   activeAnchorPos: number;
   setActiveAnchorPos: (pos: number) => void;
+  /** Whether the editor's in-scroller title is on screen — the top-strip
+   *  breadcrumb shows the note name only once it isn't. False with no editor. */
+  isTitleVisible: boolean;
+  setIsTitleVisible: (isVisible: boolean) => void;
 }
 
 /** Holds the heading outline of whichever note is currently open in the
@@ -28,4 +32,6 @@ export const useTocStore = create<TocState>((set) => ({
   setHeadings: (headings) => set({ headings }),
   activeAnchorPos: 0,
   setActiveAnchorPos: (pos) => set({ activeAnchorPos: pos }),
+  isTitleVisible: false,
+  setIsTitleVisible: (isVisible) => set({ isTitleVisible: isVisible }),
 }));

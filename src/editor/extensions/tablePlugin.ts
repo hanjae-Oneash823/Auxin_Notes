@@ -2,10 +2,12 @@ import { syntaxTree } from '@codemirror/language';
 import type { SyntaxNode } from '@lezer/common';
 import { type EditorState, RangeSetBuilder, StateField, type TransactionSpec } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view';
+import { type MarkdownConfig, type MarkdownExtension, Table } from '@lezer/markdown';
 import { openTableMenu } from './tableMenu';
 import {
   type ColumnAlign,
   type Grid,
+  cellAtPos,
   deleteColumn,
   deleteRow,
   escapeCell,
@@ -15,6 +17,25 @@ import {
   setAlign,
   setCell,
 } from './tableOps';
+
+const DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+
+/** GFM keeps *any* non-blank line after a table as another row, so typing
+ *  under a table silently grows it. Here a line with no `|` ends the table
+ *  and starts a normal paragraph instead. */
+const endTableWithoutPipe: MarkdownConfig = {
+  parseBlock: [
+    {
+      name: 'TableEnd',
+      before: 'Table',
+      endLeaf: (_cx, line, leaf) =>
+        DELIMITER_ROW.test(leaf.content.split('\n')[1] ?? '') && !line.text.slice(line.basePos).includes('|'),
+    },
+  ],
+};
+
+/** Markdown table syntax for every editor that renders tables. */
+export const TableSyntax: MarkdownExtension = [Table, endTableWithoutPipe];
 
 /** One editable cell: its text plus the doc range that text occupies
  *  (`from === to` for an empty cell, `-1` for a ragged-row placeholder). */
@@ -52,6 +73,14 @@ let pendingFocus: (CellFocus & { from: number }) | null = null;
  *  for the editor session only (keyed by table order, not position, so edits
  *  above a table don't lose them). */
 const columnWidths = new WeakMap<EditorView, Map<number, number[]>>();
+
+/** Fixes a table to dragged column widths. Never narrower than its frame: when the columns sum to less,
+ *  fixed layout spreads the slack across them instead of leaving blank space inside the border. */
+function applyColumnWidths(table: HTMLTableElement, cols: HTMLElement[], widths: number[]) {
+  cols.forEach((col, i) => (col.style.width = `${widths[i]}px`));
+  table.style.tableLayout = 'fixed';
+  table.style.width = `max(100%, ${widths.reduce((sum, w) => sum + w, 0)}px)`;
+}
 
 const ALIGN_ICON: Record<ColumnAlign, string> = {
   left: '<path d="M2 3h10M2 7h6M2 11h8"/>',
@@ -190,9 +219,9 @@ class TableWidget extends WidgetType {
    *  text is written (a minimal edit at its range). With `mutate`, the grid —
    *  including that pending text — is transformed and the whole table is
    *  re-serialized (which also re-pads the raw pipes). */
-  private run(view: EditorView, outer: HTMLElement, mutate?: (grid: Grid) => Grid, target?: Target) {
+  private run(view: EditorView, outer: HTMLElement, mutate?: (grid: Grid) => Grid, target?: Target, blurredCell?: HTMLElement) {
     if (this.isStale) return;
-    const active = outer.querySelector<HTMLElement>('[data-r]:focus');
+    const active = blurredCell ?? outer.querySelector<HTMLElement>('[data-r]:focus');
     const cell = active ? this.cells.get(active) : undefined;
     const typed = (active?.textContent ?? '').replace(/\s*\n\s*/g, ' ').trim();
     const isEdited = !!active && !!cell && typed !== cell.text;
@@ -222,11 +251,28 @@ class TableWidget extends WidgetType {
   /** Put the editor caret on the line before/after the table (shifted by
    *  `delta` if an edit just changed the table's length). */
   private exitTable(view: EditorView, side: 'before' | 'after', delta: number) {
-    const anchor = side === 'before' ? this.data.from - 1 : this.data.to + delta + 1;
-    if (anchor < 0 || anchor > view.state.doc.length) return;
-    const spec: TransactionSpec = { selection: { anchor }, scrollIntoView: true };
-    view.dispatch(spec);
+    const end = this.data.to + delta;
+    const atDocEdge = side === 'before' ? this.data.from === 0 : end >= view.state.doc.length;
+    // A table at the very start/end of the doc has no line to land on — make one.
+    const spec: TransactionSpec = atDocEdge
+      ? side === 'before'
+        ? { changes: { from: 0, insert: '\n' }, selection: { anchor: 0 } }
+        : { changes: { from: end, insert: '\n' }, selection: { anchor: end + 1 } }
+      : { selection: { anchor: side === 'before' ? this.data.from - 1 : end + 1 } };
+    view.dispatch({ ...spec, scrollIntoView: true });
     view.focus();
+  }
+
+  /** Focus the cell at doc position `pos` — used when the editor caret lands
+   *  on the table (slash insert, click beside it, arrowing onto it). */
+  focusAt(view: EditorView, pos: number) {
+    const outer = view.contentDOM.querySelector<HTMLElement>(`[data-table-from="${this.data.from}"]`);
+    if (outer) focusCell(outer, cellAtPos([this.data.header, ...this.data.rows], pos));
+  }
+
+  private appendRow(view: EditorView, outer: HTMLElement, c = 0) {
+    const lastRow = this.data.rows.length;
+    this.run(view, outer, (grid) => insertRow(grid, lastRow + 1), { r: lastRow + 1, c });
   }
 
   private deleteTable(view: EditorView) {
@@ -253,8 +299,9 @@ class TableWidget extends WidgetType {
         el.blur();
         break;
       case 'Enter':
-        go(r < lastRow ? { r: r + 1, c } : undefined);
-        if (r >= lastRow) this.run(view, outer);
+        event.preventDefault();
+        if (r < lastRow) this.run(view, outer, undefined, { r: r + 1, c });
+        else this.appendRow(view, outer, c); // Enter on the last row adds a row, like a spreadsheet
         break;
       case 'ArrowUp':
         go(r > 0 ? { r: r - 1, c } : 'before');
@@ -274,7 +321,7 @@ class TableWidget extends WidgetType {
           go(next);
         } else {
           event.preventDefault();
-          this.run(view, outer, (grid) => insertRow(grid, lastRow + 1), { r: lastRow + 1, c: 0 });
+          this.appendRow(view, outer);
         }
         break;
       }
@@ -313,12 +360,14 @@ class TableWidget extends WidgetType {
     if (cell.from < 0) return td;
 
     el.setAttribute('contenteditable', 'plaintext-only');
+    el.setAttribute('role', 'textbox');
+    el.setAttribute('aria-label', `${r === 0 ? 'Header' : `Row ${r}`}, column ${c + 1}`);
     el.spellcheck = false;
     el.dataset.r = String(r);
     el.dataset.c = String(c);
     this.cells.set(el, cell);
     el.addEventListener('keydown', (event) => this.onKeyDown(view, outer, el, cell, r, c, event));
-    el.addEventListener('blur', () => this.run(view, outer));
+    el.addEventListener('blur', () => this.run(view, outer, undefined, undefined, el));
 
     if (r === 0) {
       td.appendChild(this.buildAlignButton(view, outer, c));
@@ -352,11 +401,7 @@ class TableWidget extends WidgetType {
       const widths = Array.from(table.querySelectorAll('th'), (th) => th.getBoundingClientRect().width);
       const startX = event.clientX;
       const startWidth = widths[column];
-      const apply = () => {
-        cols.forEach((col, i) => (col.style.width = `${widths[i]}px`));
-        table.style.width = `${widths.reduce((sum, w) => sum + w, 0)}px`;
-        table.style.tableLayout = 'fixed';
-      };
+      const apply = () => applyColumnWidths(table, cols, widths);
       const onMove = (move: MouseEvent) => {
         widths[column] = Math.max(MIN_COLUMN_WIDTH, startWidth + move.clientX - startX);
         apply();
@@ -388,6 +433,7 @@ class TableWidget extends WidgetType {
   toDOM(view: EditorView) {
     const outer = document.createElement('div');
     outer.className = 'cm-md-table-outer';
+    outer.dataset.tableFrom = String(this.data.from);
 
     const scroll = document.createElement('div');
     scroll.className = 'cm-md-table-scroll';
@@ -396,16 +442,9 @@ class TableWidget extends WidgetType {
 
     const widths = columnWidths.get(view)?.get(this.data.index);
     const colgroup = document.createElement('colgroup');
-    this.data.header.forEach((_, c) => {
-      const col = document.createElement('col');
-      if (widths?.[c]) col.style.width = `${widths[c]}px`;
-      colgroup.appendChild(col);
-    });
+    const cols = this.data.header.map(() => colgroup.appendChild(document.createElement('col')));
     table.appendChild(colgroup);
-    if (widths) {
-      table.style.tableLayout = 'fixed';
-      table.style.width = `${widths.reduce((sum, w) => sum + w, 0)}px`;
-    }
+    if (widths) applyColumnWidths(table, cols, widths);
 
     const thead = document.createElement('thead');
     const headRow = document.createElement('tr');
@@ -424,7 +463,6 @@ class TableWidget extends WidgetType {
     outer.appendChild(scroll);
 
     if (!this.readOnly) {
-      const lastRow = this.data.rows.length;
       const cols = this.data.header.length;
       outer.appendChild(
         this.buildAddButton('cm-md-table-add-col', 'Add column', () =>
@@ -432,9 +470,7 @@ class TableWidget extends WidgetType {
         ),
       );
       outer.appendChild(
-        this.buildAddButton('cm-md-table-add-row', 'Add row', () =>
-          this.run(view, outer, (grid) => insertRow(grid, lastRow + 1), { r: lastRow + 1, c: 0 }),
-        ),
+        this.buildAddButton('cm-md-table-add-row', 'Add row', () => this.appendRow(view, outer)),
       );
     }
 
@@ -453,53 +489,50 @@ class TableWidget extends WidgetType {
 
 /**
  * Renders GFM `| a | b |` tables (parsed via @lezer/markdown's `Table`
- * extension, enabled in markdownSetup.ts) as a real HTML `<table>`, same
- * live-preview hide/reveal rule as mathPlugin.ts: raw pipe source shows only
- * while the cursor/selection overlaps the table (or always, in read-only
- * mode), same hide/reveal rule as hideSyntaxPlugin.ts's bold/italic/code
- * handling.
- *
- * The rendered cells are editable in place (plain text, Tab/Enter to move,
- * Tab past the last cell appends a row); every edit is written back to the
+ * extension) as an always-on editable HTML `<table>` — the raw pipe source is
+ * never shown. Cells are plain text; Tab/Enter move between them, and Tab or
+ * Enter past the last row appends a row. Every edit is written back to the
  * markdown source, which stays the single source of truth.
  *
  * A `StateField`, not a `ViewPlugin` — CM6 requires block decorations
- * (`Decoration.replace({ block: true })`, needed here since a table spans
- * multiple lines) to come from a `StateField`; a plugin-provided one throws
- * `RangeError: Block decorations may not be specified via plugins` at
- * runtime. This also means no `view.composing` guard like the other widget
- * plugins here (a `StateField` only sees `Transaction`s, not the view) —
- * unneeded anyway, since a table under active edit is never widget-rendered
- * in the first place (see `cursorInTable` below), so there's nothing at the
- * composition caret for a rebuild to disturb.
+ * (`Decoration.replace({ block: true })`, needed since a table spans multiple
+ * lines) to come from a `StateField`.
  */
 export function createTablePlugin(readOnly: boolean) {
-  return StateField.define<DecorationSet>({
-    create(state) {
-      return build(state, readOnly);
-    },
+  const field = StateField.define<DecorationSet>({
+    create: (state) => build(state, readOnly),
     update(decorations, tr) {
-      if (!tr.docChanged && !tr.selection) return decorations.map(tr.changes);
-      return build(tr.state, readOnly);
+      // Rebuild on edits, and when the background parser reaches more of the doc.
+      if (tr.docChanged || syntaxTree(tr.state) !== syntaxTree(tr.startState)) return build(tr.state, readOnly);
+      return decorations;
     },
-    provide: (field) => EditorView.decorations.from(field),
+    provide: (f) => EditorView.decorations.from(f),
   });
+  if (readOnly) return field;
+
+  // The editor caret can't live inside a rendered table, so when it lands on
+  // one, hand focus to the matching cell instead.
+  const enterOnCaret = EditorView.updateListener.of((update) => {
+    const { main } = update.state.selection;
+    if (!update.selectionSet || !main.empty || !update.view.hasFocus) return;
+    update.state.field(field).between(main.head, main.head, (_from, _to, deco) => {
+      const widget: unknown = deco.spec.widget;
+      if (widget instanceof TableWidget) requestAnimationFrame(() => widget.focusAt(update.view, main.head));
+      return false;
+    });
+  });
+  return [field, enterOnCaret];
 }
 
 function build(state: EditorState, readOnly: boolean): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
-  const selection = state.selection.main;
   let index = 0;
 
   syntaxTree(state).iterate({
     enter: (node) => {
       if (node.name !== 'Table') return;
-      const tableIndex = index++;
-      const cursorInTable = !readOnly && selection.from <= node.to && selection.to >= node.from;
-      if (cursorInTable) return false;
-      const data = readTable(state, node.node, tableIndex);
-      if (!data) return false;
-      builder.add(node.from, node.to, Decoration.replace({ widget: new TableWidget(data, readOnly), block: true }));
+      const data = readTable(state, node.node, index++);
+      if (data) builder.add(node.from, node.to, Decoration.replace({ widget: new TableWidget(data, readOnly), block: true }));
       return false; // no need to descend into TableHeader/TableRow/TableCell — already read above
     },
   });

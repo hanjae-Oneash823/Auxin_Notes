@@ -11,6 +11,9 @@ import {
 
 const IMAGE_PATTERN = /!\[([^\]]*)\]\(([^)]+)\)/g;
 const MIN_WIDTH_PX = 40;
+/** A line with nothing but images on it — only those get the collapsed spacing (theme.ts). */
+const IMAGE_ONLY_LINE = /^\s*(!\[[^\]]*\]\([^)]+\)\s*)+$/;
+const IMAGE_LINE_DECORATION = Decoration.line({ class: 'cm-md-image-line' });
 
 /** `![alt](url)` carries an optional `|width` size suffix in the alt text —
  *  e.g. `![a photo|300](url)` — the same convention Obsidian uses, so a
@@ -55,7 +58,8 @@ class ImageWidget extends WidgetType {
     // anchored to box's corner, always sits right at the image's edge.
     const outer = document.createElement('div');
     outer.style.textAlign = 'center';
-    outer.style.margin = '5px 0';
+    // No top margin: the line above already ends in its own --space-line-gap.
+    outer.style.margin = '0 0 5px';
 
     const box = document.createElement('div');
     box.style.position = 'relative';
@@ -303,6 +307,7 @@ function build(
       const cursorOnLine = !readOnly && selection.from <= line.to && selection.to >= line.from;
 
       if (!cursorOnLine) {
+        if (IMAGE_ONLY_LINE.test(line.text)) builder.add(line.from, line.from, IMAGE_LINE_DECORATION);
         for (const match of line.text.matchAll(IMAGE_PATTERN)) {
           const start = line.from + (match.index ?? 0);
           const end = start + match[0].length;

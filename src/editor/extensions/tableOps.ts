@@ -61,3 +61,16 @@ export function serializeGrid(grid: Grid): string {
   const [header, ...body] = escaped;
   return [line(header), delimiter, ...body.map(line)].join('\n');
 }
+
+/** The cell a doc position belongs to: the last cell starting at or before
+ *  `pos` (so a caret in a cell's text or its trailing pipes picks that cell).
+ *  Cells with `from < 0` are ragged-row padding and never picked. */
+export function cellAtPos(rows: readonly (readonly { from: number }[])[], pos: number): { r: number; c: number } {
+  let found = { r: 0, c: 0 };
+  rows.forEach((row, r) =>
+    row.forEach((cell, c) => {
+      if (cell.from >= 0 && cell.from <= pos) found = { r, c };
+    }),
+  );
+  return found;
+}

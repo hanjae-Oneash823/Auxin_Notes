@@ -48,4 +48,10 @@ equal(
   'hostile name survives a round-trip',
 );
 
+{
+  // Reordering moves the default tab off the front; it must come back by name, in the new order.
+  const moved = [{ name: 'Refs', text: 'links' }, { name: 'Main', text: 'intro' }];
+  equal(parseTabs(serializeTabs(moved)), moved, 'default tab moved off the front round-trips');
+}
+
 console.log('noteTabs check passed');

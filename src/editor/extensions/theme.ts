@@ -26,6 +26,16 @@ export const auxinSyntaxHighlighting = syntaxHighlighting(auxinHighlightStyle);
  *  instead of silently drifting out of sync as this value gets tuned. */
 export const HEADING_LEFT_OFFSET_PX = '0px';
 
+/** CodeMirror's built-in `.cm-line` left padding (base theme: `0 2px 0 6px`) —
+ *  where body and heading text actually start inside `.cm-content`. Editor.tsx's
+ *  title block aligns to this. */
+export const LINE_TEXT_INSET_PX = '6px';
+
+/** `--color-heading` at `percent` strength, the rest the body text color — mixed in oklch so the hue holds. */
+function headingColor(percent: number): string {
+  return `color-mix(in oklch, var(--color-heading) ${percent}%, var(--color-fg))`;
+}
+
 /**
  * CM6 theme sourced entirely from the design tokens (via their CSS custom
  * property mirror in tokens.css) — no hardcoded colors here, matching the
@@ -52,9 +62,13 @@ export const auxinEditorTheme = EditorView.theme(
       caretColor: 'var(--accent-caret)',
       // Never closer to the pane's edges than the contents dots' gutter, in a thin pane. A max-width, not a
       // width: this is a flex item of .cm-scroller with flex-grow, which would override a width.
-      maxWidth: 'min(var(--width-content-max), calc(100% - 2 * var(--space-toc-gutter)))',
+      maxWidth: 'min(var(--width-content-max), calc(100% - 2 * var(--space-toc-gutter) - 2 * var(--tab-column-shift, 0px)))',
       transition: 'var(--transition-content-width)',
       margin: '0 auto',
+      // Beside an always-visible tab column (Editor.tsx), the text and column are centered as one group: the
+      // text slides right by half the column's width.
+      position: 'relative',
+      left: 'var(--tab-column-shift, 0px)',
     },
     '.cm-cursor, .cm-dropCursor': {
       borderLeftColor: 'var(--accent-caret)',
@@ -151,7 +165,10 @@ export const auxinEditorTheme = EditorView.theme(
       margin: '8px 0',
     },
     '.cm-md-table-scroll': {
+      // Rows grow to fit their text, so vertical scroll is never needed; a
+      // horizontal bar only shows when dragged column widths exceed the page.
       overflowX: 'auto',
+      overflowY: 'hidden',
       border: '1px solid var(--border-default)',
       borderRadius: '8px',
     },
@@ -185,6 +202,12 @@ export const auxinEditorTheme = EditorView.theme(
       minHeight: '1.4em',
       outline: 'none',
       whiteSpace: 'pre-wrap',
+      // `break-word`, not `anywhere`: both wrap overlong words, but `anywhere` also drops a column's minimum
+      // width to one character, so auto layout crushed short columns into a letter-per-line stack.
+      overflowWrap: 'break-word',
+      // Undo the `word-break: break-word` inherited from EditorView.lineWrapping — WebKit treats it like
+      // `overflow-wrap: anywhere`, with the same one-character column minimum.
+      wordBreak: 'normal',
       fontVariantNumeric: 'tabular-nums',
     },
     '.cm-md-table td:focus-within, .cm-md-table th:focus-within': {
@@ -216,6 +239,8 @@ export const auxinEditorTheme = EditorView.theme(
       zIndex: '2',
       cursor: 'col-resize',
     },
+    // The last column's handle would poke past the table edge and force a scrollbar.
+    '.cm-md-table th:last-child .cm-md-table-resizer': { right: '0' },
     '.cm-md-table-resizer:hover': {
       backgroundColor: 'color-mix(in srgb, var(--accent-link) 45%, transparent)',
     },
@@ -261,10 +286,17 @@ export const auxinEditorTheme = EditorView.theme(
     // arrow-down would then land a line early or late (worse the further
     // down a long note you are, since the drift accumulates).
     '.cm-line': { paddingBottom: 'var(--space-line-gap)' },
-    '.cm-md-heading-1': { fontSize: '1.75em', fontWeight: '700' },
-    '.cm-md-heading-2': { fontSize: '1.4em', fontWeight: '700' },
-    '.cm-md-heading-3': { fontSize: '1.2em', fontWeight: '700' },
-    '.cm-md-heading-4, .cm-md-heading-5, .cm-md-heading-6': { fontWeight: '700' },
+    // Image-only line (imageWidget.ts): line-height 0 collapses the empty line
+    // boxes CodeMirror's zero-width widget buffers would otherwise open above
+    // and below the image; the caption sets its own line-height.
+    '.cm-line.cm-md-image-line': { lineHeight: '0', paddingBottom: 'var(--space-line-gap-image)' },
+    // Amber fades toward the body text color with depth: H1 full, H6 mostly neutral.
+    '.cm-md-heading-1': { fontSize: '1.75em', fontWeight: '600', color: headingColor(100) },
+    '.cm-md-heading-2': { fontSize: '1.4em', fontWeight: '600', color: headingColor(82) },
+    '.cm-md-heading-3': { fontSize: '1.2em', fontWeight: '600', color: headingColor(66) },
+    '.cm-md-heading-4': { fontWeight: '600', color: headingColor(52) },
+    '.cm-md-heading-5': { fontWeight: '600', color: headingColor(40) },
+    '.cm-md-heading-6': { fontWeight: '600', color: headingColor(30) },
     // `.cm-scroller`'s ambient line-height (1.6) is a multiplier of each
     // line's own font-size — on a heading's larger text that compounds into
     // a much bigger gap than the same ratio gives body text. Tighter,
@@ -282,7 +314,7 @@ export const auxinEditorTheme = EditorView.theme(
     // This does re-open a known CM6 quirk this app has hit before (a
     // Decoration.line()'s class can be silently dropped on the line right
     // after a hidden block region — e.g. a just-collapsed heading section —
-    // see the historical note on `.cm-md-heading-icon` below), but
+    // the old heading chevron used to need it), but
     // `paddingTop`/`lineHeight` already ride the same class today with no
     // reported issue, so this isn't taking on new risk beyond what already
     // exists. `lineHeight` tightened from 1.6-multiplied-of-heading-size
@@ -319,35 +351,6 @@ export const auxinEditorTheme = EditorView.theme(
     // Moved to the line class so a wrapped heading's second+ row gets the
     // same left offset as its first, which an inline widget's own margin
     // can never reach across a soft-wrap.
-    '.cm-md-heading-icon': {
-      display: 'inline-block',
-      marginRight: '5px',
-      verticalAlign: 'middle',
-      transform: 'translateY(-1px)',
-      color: 'var(--border-strong)',
-      cursor: 'pointer',
-      transition: 'transform 120ms ease',
-    },
-    // Drawn pointing right at rest (collapsed); rotated to point down once
-    // its section is open — one glyph, two orientations, rather than a
-    // second "expanded" icon to keep in sync with the collapsed one.
-    '.cm-md-heading-icon-expanded': { transform: 'translateY(-1px) rotate(90deg)' },
-    '.cm-md-heading-icon svg': { display: 'block', width: '100%', height: '100%' },
-    // `marginLeft` here is the icon's own width + the shared 5px
-    // `marginRight` above, negated — a hanging-gutter technique: it pulls
-    // the icon fully out of the inline flow so the text right after it
-    // isn't pushed rightward by the icon's footprint. Without this, line
-    // 1's text starts `marginLeft` further right than every wrapped row
-    // below it (which has no icon eating into that space), making a
-    // multi-line heading's continuation lines hang further left than its
-    // own first line instead of lining up with it.
-    '.cm-md-heading-icon-1': { width: '14px', height: '14px', marginLeft: '-19px' },
-    '.cm-md-heading-icon-2': { width: '12px', height: '12px', marginLeft: '-17px' },
-    '.cm-md-heading-icon-3, .cm-md-heading-icon-4, .cm-md-heading-icon-5, .cm-md-heading-icon-6': {
-      width: '11px',
-      height: '11px',
-      marginLeft: '-16px',
-    },
     '.cm-md-strong': { fontWeight: '700' },
     '.cm-md-emphasis': { fontStyle: 'italic' },
     '.cm-md-inline-code': {
@@ -392,13 +395,15 @@ export const auxinEditorTheme = EditorView.theme(
     // as a slightly more deliberate block break, without also inflating
     // ordinary paragraph-to-paragraph spacing everywhere else.
     '.cm-md-list-line-last': { paddingBottom: 'var(--space-content-sm)' },
+    // Line introducing a list (hideSyntaxPlugin.ts): tighter than the gap below the list.
+    '.cm-md-before-list': { paddingBottom: 'var(--space-line-gap-list)' },
     // Full-contrast, not muted — Notion's own bullets are solid, same
     // color as the item's text, and read as a clear anchor for each item;
     // a muted bullet at small size read as a faint mark rather than a
     // bullet once compared side by side against that.
     //
     // Fixed pixel box + `vertical-align`/`transform` nudge, the same
-    // precise-positioning approach `.cm-md-heading-icon`/`.cm-callout-icon`
+    // precise-positioning approach `.cm-callout-icon`
     // already use — the SVG shape (ListBulletWidget in hideSyntaxPlugin.ts)
     // is drawn to fill this box exactly, so it sits consistently centered on
     // the text's x-height regardless of font, instead of drifting with
@@ -418,11 +423,11 @@ export const auxinEditorTheme = EditorView.theme(
     // reserves, so varying the size split between icon and gap (rather than
     // the total) keeps every depth's wrapped-line alignment exact instead of
     // drifting a few px at deeper nesting.
-    '.cm-md-list-bullet-depth-0': { width: '9px', height: '9px', marginRight: '8px' },
-    '.cm-md-list-bullet-depth-1': { width: '8px', height: '8px', marginRight: '9px' },
-    '.cm-md-list-bullet-depth-2': { width: '7px', height: '7px', marginRight: '10px' },
-    '.cm-md-list-bullet-depth-3': { width: '6px', height: '6px', marginRight: '11px' },
-    '.cm-md-list-bullet-depth-4': { width: '5px', height: '5px', marginRight: '12px' },
+    '.cm-md-list-bullet-depth-0': { width: '11px', height: '11px', marginRight: '6px' },
+    '.cm-md-list-bullet-depth-1': { width: '10px', height: '10px', marginRight: '7px' },
+    '.cm-md-list-bullet-depth-2': { width: '9px', height: '9px', marginRight: '8px' },
+    '.cm-md-list-bullet-depth-3': { width: '8px', height: '8px', marginRight: '9px' },
+    '.cm-md-list-bullet-depth-4': { width: '7px', height: '7px', marginRight: '10px' },
     // Same controlled gap as the bullet above, now that hideSyntaxPlugin.ts
     // hides the raw space after the marker for both — an ordered list's
     // digits shouldn't sit any closer to their text than a bullet does.

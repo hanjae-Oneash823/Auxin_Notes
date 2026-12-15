@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { invoke } from '@tauri-apps/api/core';
-import { Image, Plus } from '@phosphor-icons/react';
+import { FormatToolbar } from './FormatToolbar';
 import { markdownSetup } from './extensions/markdownSetup';
-import { HEADING_LEFT_OFFSET_PX } from './extensions/theme';
+import { LINE_TEXT_INSET_PX } from './extensions/theme';
 import { pickAndInsertImage } from './extensions/imageInsert';
 import { refreshLinkChipsEffect } from './extensions/linkChipWidget';
 import { registerEditorView, unregisterEditorView } from './editorRegistry';
@@ -14,66 +15,44 @@ import { parseTabs, sanitizeTabName, serializeTabs, type NoteTab } from './noteT
 import { TocDots } from './TocDots';
 import { extractHeadings } from './tocExtract';
 import { useTocStore } from './tocStore';
+import { useElementWidth } from '../layout/useElementWidth';
 import { titleFromPath } from '../vault/noteTitle';
+import { TITLE_SPACER_HEIGHT_VAR, titleSpacer } from './extensions/titleSpacer';
 import { useVaultStore } from '../vault/vaultStore';
 import { toRelativePath } from '../vault/syncEngine';
 import { logUsageEvent } from '../db/usageEvents';
+import { formatCount, formatRelativeTime, readingMinutes } from '../notes/noteStats';
 
 const AUTOSAVE_DELAY_MS = 500;
+/** Width of the centered text column — must match .cm-content's maxWidth in theme.ts. */
+const CONTENT_WIDTH =
+  'min(var(--width-content-max), 100% - 2 * var(--space-toc-gutter) - 2 * var(--tab-column-shift, 0px))';
+const TAB_COLUMN_WIDTH_PX = 192;
+/** Narrowest the text may get to make room for the tab column beside it; below this the column becomes a drawer. */
+const MIN_TEXT_WIDTH_BESIDE_TABS_PX = 560;
+
+/** Whether the tab column fits beside the text. Column + text are centered together as one group (the text shifted
+ *  right by half the column via --tab-column-shift), so the text is centered in the width left after the column;
+ *  the text narrows rather than the column squeezing, down to MIN_TEXT_WIDTH_BESIDE_TABS_PX. */
+function hasRoomBesideText(element: HTMLElement, paneWidth: number): boolean {
+  const gutter = parseFloat(getComputedStyle(element).getPropertyValue('--space-toc-gutter'));
+  return paneWidth - TAB_COLUMN_WIDTH_PX - 2 * gutter >= MIN_TEXT_WIDTH_BESIDE_TABS_PX;
+}
+/** Fade-in of a tab's text when switching to it. */
+const TAB_FADE_MS = 220;
+
+function fadeInTabContent(view: EditorView) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Opacity only, and only on the text: the container also holds the toolbar and timeline, and any
+  // transform would move them too (or, on contentDOM alone, skew CodeMirror's scroll measurements).
+  view.contentDOM.animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: TAB_FADE_MS,
+    easing: 'cubic-bezier(0.2, 0, 0, 1)',
+  });
+}
 
 /** Typing this in the title field self-replaces with today's date. */
 const DATE_SHORTCUT = '/d';
-
-// Scroll distance (px) over which the title fully demotes from its resting
-// size/opacity down to its minimums — an iOS-style "large title" collapse,
-// not a hard on/off toggle.
-const TITLE_COLLAPSE_DISTANCE_PX = 140;
-const TITLE_MIN_SCALE = 0.55;
-// Kept high (not the near-transparent fade an opacity-only demotion would
-// use) — a low-opacity yellow reads as washed-out/murky against the app's
-// black background, undercutting the "striking" accent color below rather
-// than just demoting it. Size (TITLE_MIN_SCALE) carries the "less
-// prominent" signal instead; opacity only trims it slightly.
-const TITLE_MIN_OPACITY = 0.9;
-// Near 1 — the collapsed title reads as a bold accent color, not a subtly
-// warmed white.
-const TITLE_MAX_TINT = 0.92;
-
-/** Maps the body's scroll offset to a title scale/opacity and applies it
- *  directly to the DOM — driven from CodeMirror's own scroll event (already
- *  rAF-coalesced by the caller), so this runs at most once per frame and
- *  skips a React re-render on every scroll tick. `transform: scale` (rather
- *  than animating `fontSize`) keeps the textarea's own layout height at its
- *  natural, unscaled size (still driven by the auto-grow effect below) — so
- *  the multi-line title never re-wraps mid-scroll — while `wrapperEl`, a
- *  plain `overflow: hidden` box around it, gets its *layout* height shrunk
- *  by that same scale factor. Because the wrapper clips in untransformed
- *  coordinates and the textarea always paints at exactly
- *  `naturalHeight * scale` post-transform, the two match at every scale, so
- *  the collapsing title reclaims space as it shrinks instead of leaving a
- *  gap behind.
- *
- *  The `--title-tint` custom property drives a `color-mix()` (in the JSX
- *  style below) between `--fg-full` and the existing `--accent-warning`
- *  token, rather than a hardcoded hex — same warm-yellow tone this app
- *  already uses elsewhere, and it stays theme-correct across light/dark
- *  for free since both halves of the mix are CSS vars, not JS-computed
- *  RGB. A browser without `color-mix()` support just ignores that one
- *  inline declaration and falls back to the `text-fg` class's plain
- *  `--fg-full` color. */
-function applyTitleScrollProminence(
-  titleEl: HTMLTextAreaElement,
-  wrapperEl: HTMLDivElement,
-  scrollTop: number,
-) {
-  const progress = Math.min(1, Math.max(0, scrollTop / TITLE_COLLAPSE_DISTANCE_PX));
-  const scale = 1 - progress * (1 - TITLE_MIN_SCALE);
-  const opacity = 1 - progress * (1 - TITLE_MIN_OPACITY);
-  titleEl.style.transform = `scale(${scale})`;
-  titleEl.style.opacity = `${opacity}`;
-  titleEl.style.setProperty('--title-tint', `${progress * TITLE_MAX_TINT}`);
-  wrapperEl.style.height = `${titleEl.offsetHeight * scale}px`;
-}
 
 /** Grows the title textarea to fit its wrapped text: resets height to 'auto' (so it can shrink back
  *  too) before reading scrollHeight, the standard auto-grow-textarea trick.
@@ -108,19 +87,47 @@ interface EditorProps {
   readOnly: boolean;
   /** Fired on every selection/cursor change (PdfView follows PDF anchors with it). */
   onCursorMove?: (state: EditorState) => void;
+  /** Quiet line under the title; omitted where there's nothing to say (e.g. PDF notes). */
+  meta?: NoteMeta;
 }
 
-export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, onCursorMove }: EditorProps) {
+export interface NoteMeta {
+  /** Display folder ("A / B"), null to omit. */
+  folder: string | null;
+  /** ISO timestamp of the last modification. */
+  modified: string | null;
+  words: number | null;
+}
+
+/** "research / assays · edited 3h ago · 1,204 words · 6 min read" */
+function metaParts({ folder, modified, words }: NoteMeta): string[] {
+  return [
+    folder,
+    modified ? `edited ${formatRelativeTime(modified)}` : null,
+    words !== null ? `${formatCount(words)} ${words === 1 ? 'word' : 'words'}` : null,
+    words ? `${readingMinutes(words)} min read` : null,
+  ].filter((part): part is string => Boolean(part));
+}
+
+export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, onCursorMove, meta }: EditorProps) {
   // A ref, so the once-created CodeMirror listener always calls the latest callback.
   const cursorMoveRef = useRef(onCursorMove);
   cursorMoveRef.current = onCursorMove;
   const containerRef = useRef<HTMLDivElement>(null);
+  const { ref: paneRef, width: paneWidth } = useElementWidth<HTMLDivElement>(0);
+  const isTabColumnBeside = !paneRef.current || hasRoomBesideText(paneRef.current, paneWidth);
   const viewRef = useRef<EditorView | null>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
-  // Clips the title to its scroll-shrunk height (see
-  // applyTitleScrollProminence) — a separate element from titleRef so the
-  // textarea's own layout size can stay at its natural, unscaled value.
-  const titleWrapperRef = useRef<HTMLDivElement>(null);
+  // The title block's mount point: a layer inside CodeMirror's scroller (see
+  // the mount effect), so it scrolls 1:1 with the text, but outside the
+  // editable .cm-content, so CodeMirror never handles its focus or keys.
+  // z-10: .cm-content is position:relative (theme.ts) and later in the DOM, so
+  // without it the content's title spacer paints over the title and eats clicks.
+  const [titleHost] = useState(() => {
+    const host = document.createElement('div');
+    host.className = 'absolute inset-x-0 top-0 z-10';
+    return host;
+  });
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Tracks what's actually on disk as far as this editor knows — set on
   // mount and after every successful autosave. Lets the syncVersion effect
@@ -137,7 +144,8 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
   // tab at a time by swapping in that tab's own EditorState — which keeps each
   // tab's undo history, cursor and selection. The active tab's entry here goes
   // stale while it's being edited; the live text is always `view.state`.
-  const tabsRef = useRef<{ name: string; state: EditorState }[]>([]);
+  // scrollPos: document position of the line that was at the top of the viewport when the tab was left.
+  const tabsRef = useRef<{ name: string; state: EditorState; scrollPos: number }[]>([]);
   const activeTabRef = useRef(0);
   const makeStateRef = useRef<((text: string) => EditorState) | null>(null);
   const [tabNames, setTabNames] = useState<string[]>([]);
@@ -215,27 +223,27 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
     if (titleRef.current) fitTitleHeight(titleRef.current);
   }, [titleValue]);
 
-  // The title's wrapped line count depends on its width, which changes without
-  // the text changing: the content column's max-width animates on layout
-  // changes (--transition-content-width), and the pane can be resized. A height
-  // measured at the old width then lingers — both the textarea's own and the
-  // clipping wrapper's (only otherwise refreshed on a scroll tick) — leaving a
-  // tall empty gap between a short title and the body. Re-fit on width change.
+  // The title layer floats over the scroller's top, so the body is pushed down
+  // by exactly its height (the titleSpacer block widget, sized by a CSS
+  // variable on the scroller). Re-runs whenever the block resizes: a rename re-wraps it,
+  // and a width change (pane resize, --transition-content-width) re-wraps it
+  // without the text changing, so the textarea is re-fit first.
   useEffect(() => {
-    const wrapper = titleWrapperRef.current;
-    if (!wrapper) return;
-    let lastWidth = wrapper.clientWidth;
+    let lastWidth = -1;
     const observer = new ResizeObserver(() => {
       const title = titleRef.current;
-      // Width only: applyTitleScrollProminence resizes the wrapper's height, which must not re-trigger this.
-      if (!title || wrapper.clientWidth === lastWidth) return;
-      lastWidth = wrapper.clientWidth;
-      fitTitleHeight(title);
-      applyTitleScrollProminence(title, wrapper, viewRef.current?.scrollDOM.scrollTop ?? 0);
+      if (title && titleHost.clientWidth !== lastWidth) {
+        lastWidth = titleHost.clientWidth;
+        fitTitleHeight(title);
+      }
+      const view = viewRef.current;
+      if (!view) return;
+      view.scrollDOM.style.setProperty(TITLE_SPACER_HEIGHT_VAR, `${titleHost.offsetHeight}px`);
+      view.requestMeasure();
     });
-    observer.observe(wrapper);
+    observer.observe(titleHost);
     return () => observer.disconnect();
-  }, []);
+  }, [titleHost]);
 
   /** The whole file as it would be written right now — every tab, the active one from the live view. */
   function serializeNote(): string {
@@ -264,7 +272,9 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
     const view = viewRef.current;
     if (!view) return;
     tabsRef.current = tabsRef.current.map((tab, index) =>
-      index === activeTabRef.current ? { ...tab, state: view.state } : tab,
+      index === activeTabRef.current
+        ? { ...tab, state: view.state, scrollPos: view.lineBlockAtHeight(view.scrollDOM.scrollTop).from }
+        : tab,
     );
   }
 
@@ -275,10 +285,13 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
     activeTabRef.current = index;
     setActiveTab(index);
     view.setState(tabsRef.current[index].state);
+    fadeInTabContent(view);
     // setState bypasses the update listener, so what it feeds is refreshed by hand.
     useTocStore.getState().setHeadings(extractHeadings(view.state));
     cursorMoveRef.current?.(view.state);
-    view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: 'center' }) });
+    // Back to where this tab was last being read (a transaction, not a raw scrollTop write — see the restore on open).
+    const scrollPos = Math.min(tabsRef.current[index].scrollPos, view.state.doc.length);
+    view.dispatch({ effects: EditorView.scrollIntoView(scrollPos, { y: 'start' }) });
   }
 
   function addTab() {
@@ -286,7 +299,7 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
     if (!makeState) return;
     commitActiveTab();
     const name = `Tab ${tabsRef.current.length + 1}`;
-    tabsRef.current = [...tabsRef.current, { name, state: makeState('') }];
+    tabsRef.current = [...tabsRef.current, { name, state: makeState(''), scrollPos: 0 }];
     setTabNames(tabsRef.current.map((tab) => tab.name));
     showTab(tabsRef.current.length - 1);
     viewRef.current?.focus();
@@ -298,6 +311,20 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
     if (!clean || !tabsRef.current[index]) return;
     tabsRef.current = tabsRef.current.map((tab, i) => (i === index ? { ...tab, name: clean } : tab));
     setTabNames(tabsRef.current.map((tab) => tab.name));
+    scheduleSave();
+  }
+
+  /** Moves a tab to a new position; the active tab stays active wherever it lands. */
+  function reorderTab(from: number, to: number) {
+    const moved = tabsRef.current[from];
+    if (!moved || !tabsRef.current[to] || from === to) return;
+    commitActiveTab();
+    const activeTab = tabsRef.current[activeTabRef.current];
+    const without = tabsRef.current.filter((_, i) => i !== from);
+    tabsRef.current = [...without.slice(0, to), moved, ...without.slice(to)];
+    activeTabRef.current = tabsRef.current.indexOf(activeTab);
+    setTabNames(tabsRef.current.map((tab) => tab.name));
+    setActiveTab(activeTabRef.current);
     scheduleSave();
   }
 
@@ -314,6 +341,7 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
     setActiveTab(nextActive);
     if (deletedActive) {
       view.setState(remaining[nextActive].state);
+      fadeInTabContent(view);
       useTocStore.getState().setHeadings(extractHeadings(view.state));
     }
     scheduleSave();
@@ -329,7 +357,7 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
     const sameShape =
       incoming.length === tabsRef.current.length && incoming.every((tab, i) => tab.name === tabsRef.current[i].name);
     const nextActive = Math.min(activeTabRef.current, incoming.length - 1);
-    tabsRef.current = incoming.map((tab) => ({ name: tab.name, state: makeState(tab.text) }));
+    tabsRef.current = incoming.map((tab) => ({ name: tab.name, state: makeState(tab.text), scrollPos: 0 }));
     activeTabRef.current = nextActive;
     setTabNames(incoming.map((tab) => tab.name));
     setActiveTab(nextActive);
@@ -347,6 +375,7 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
 
   useEffect(() => {
     let cancelled = false;
+    let titleObserver: IntersectionObserver | null = null;
 
     async function mount() {
       const content = await invoke<string>('read_note', { path });
@@ -367,9 +396,6 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
           const viewportMiddle = scrollTop + view.scrollDOM.clientHeight / 2;
           const pos = view.lineBlockAtHeight(viewportMiddle).from;
           useTocStore.getState().setActiveAnchorPos(pos);
-          if (titleRef.current && titleWrapperRef.current) {
-            applyTitleScrollProminence(titleRef.current, titleWrapperRef.current, scrollTop);
-          }
         });
       }
 
@@ -378,6 +404,7 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
           doc: text,
           extensions: [
             ...markdownSetup(vaultRoot, onNavigate, readOnly),
+            titleSpacer,
             EditorView.updateListener.of((update) => {
               if (update.selectionSet) cursorMoveRef.current?.(update.state);
               if (update.docChanged) {
@@ -400,7 +427,7 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
 
       makeStateRef.current = makeState;
       const parsedTabs = parseTabs(content);
-      tabsRef.current = parsedTabs.map((tab) => ({ name: tab.name, state: makeState(tab.text) }));
+      tabsRef.current = parsedTabs.map((tab) => ({ name: tab.name, state: makeState(tab.text), scrollPos: 0 }));
       activeTabRef.current = 0;
       setTabNames(parsedTabs.map((tab) => tab.name));
       setActiveTab(0);
@@ -428,6 +455,15 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
         parent: containerRef.current,
         scrollTo: EditorView.scrollIntoView(restorePos, { y: 'start' }),
       });
+      viewRef.current.scrollDOM.prepend(titleHost);
+      viewRef.current.scrollDOM.style.setProperty(TITLE_SPACER_HEIGHT_VAR, `${titleHost.offsetHeight}px`);
+      viewRef.current.requestMeasure();
+      // Drives the top-strip breadcrumb: the note name fades in there once this title scrolls away.
+      titleObserver = new IntersectionObserver(
+        ([entry]) => useTocStore.getState().setIsTitleVisible(entry.isIntersecting),
+        { root: viewRef.current.scrollDOM },
+      );
+      if (titleRef.current) titleObserver.observe(titleRef.current);
       registerEditorView(path, viewRef.current);
       useTocStore.getState().setHeadings(extractHeadings(state));
       publishActiveAnchor(viewRef.current);
@@ -454,6 +490,8 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
             .catch(() => {});
         }
       }
+      titleObserver?.disconnect();
+      useTocStore.getState().setIsTitleVisible(false);
       unregisterEditorView(path);
       viewRef.current?.destroy();
       viewRef.current = null;
@@ -513,17 +551,32 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
 
   return (
     <div className="relative flex h-full flex-col">
+      {!readOnly && (
+        <FormatToolbar
+          notePath={path}
+          getView={() => viewRef.current}
+          onInsertImage={() => {
+            const view = viewRef.current;
+            if (view) void pickAndInsertImage(view, vaultRoot);
+          }}
+          onAddTab={addTab}
+        />
+      )}
       <TocDots activePath={path} />
-      <div
-        className="mx-auto flex w-full items-start gap-2"
-        style={{
-          // Same thin-pane gutter as .cm-content (theme.ts), so the title keeps lining up with the body.
-          maxWidth: 'min(var(--width-content-max), calc(100% - 2 * var(--space-toc-gutter)))',
-          transition: 'var(--transition-content-width)',
-          padding: 'var(--space-content-md) var(--space-content-lg) 0',
-        }}
-      >
-        <div ref={titleWrapperRef} className="w-full flex-1 overflow-hidden">
+      {createPortal(
+        <div
+          className="mx-auto"
+          style={{
+            // Same thin-pane gutter as .cm-content (theme.ts), so the title keeps lining up with the body.
+            maxWidth: 'min(var(--width-content-max), calc(100% - 2 * var(--space-toc-gutter) - 2 * var(--tab-column-shift, 0px)))',
+            transition: 'var(--transition-content-width)',
+            // Same shift as .cm-content beside the tab column.
+            position: 'relative',
+            left: 'var(--tab-column-shift, 0px)',
+            padding: 'var(--space-content-md) var(--space-content-lg) var(--space-content-sm)',
+            fontFamily: 'var(--font-family)',
+          }}
+        >
           <textarea
             ref={titleRef}
             rows={1}
@@ -533,70 +586,73 @@ export function Editor({ path, vaultRoot, onNavigate, onRenameTitle, readOnly, o
             onBlur={() => void commitTitle()}
             readOnly={readOnly}
             placeholder="untitled"
-            className="w-full resize-none overflow-hidden border-0 border-b-2 border-transparent bg-transparent text-fg outline-none transition-colors duration-panel ease-panel focus:border-subtle"
+            aria-label="Note title (renames the file)"
+            className={`block w-full resize-none overflow-hidden rounded-row border-0 border-b-2 border-transparent bg-transparent font-bold text-fg-prominent outline-none transition-colors duration-panel ease-panel focus:border-subtle ${
+              readOnly ? '' : 'hover:bg-border-subtle'
+            }`}
             style={{
-              fontFamily: 'var(--font-family)',
-              // Full `--fg-full` white, not the dimmer `fg-prominent` (85%
-              // opacity) used elsewhere for prominent-but-secondary text —
-              // the note's own title should read at least as bright as a
-              // heading inside its body (`.cm-md-heading-N` in theme.ts,
-              // which has no color override and is full white too), not
-              // dimmer than one.
-              fontSize: '2.6em',
-              fontWeight: 700,
+              fontSize: 'var(--font-size-note-title)',
               lineHeight: 1.2,
-              // Mixes toward --accent-warning as --title-tint (set per
-              // scroll frame by applyTitleScrollProminence) rises from 0.
-              color: 'color-mix(in srgb, var(--fg-full), var(--accent-warning) calc(var(--title-tint, 0) * 100%))',
-              padding: 'var(--space-chrome-sm) var(--space-chrome-md)',
-              // Not a markdown `#` heading — a separate title field — but it
-              // reads as this note's first heading, so it shifts left the
-              // same amount the real ones do (theme.ts) rather than sitting
-              // flush with the body text column beneath it.
-              marginLeft: HEADING_LEFT_OFFSET_PX,
-              // Scaling (applyTitleScrollProminence) from the top-left corner
-              // keeps the title pinned to the same top/left position as it
-              // shrinks, rather than drifting inward from a centered origin
-              // — matching titleWrapperRef's own top-anchored clipping.
-              transformOrigin: 'top left',
+              letterSpacing: '-0.01em',
+              padding: 'var(--space-chrome-xs) var(--space-chrome-md)',
+              // Pulled left so the text (not the hover box) starts where body/heading text does.
+              marginLeft: `calc(${LINE_TEXT_INSET_PX} - var(--space-chrome-md))`,
             }}
           />
-        </div>
-        {!readOnly && (
-          <button
-            type="button"
-            onClick={addTab}
-            title="Add tab"
-            className="mt-2 flex shrink-0 items-center text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent"
-          >
-            <Plus size={16} weight="regular" />
-          </button>
-        )}
-        {!readOnly && (
-          <button
-            type="button"
-            onClick={() => {
-              const view = viewRef.current;
-              if (view) void pickAndInsertImage(view, vaultRoot);
-            }}
-            title="Insert image"
-            className="mt-2 flex shrink-0 items-center text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent"
-          >
-            <Image size={16} weight="regular" />
-          </button>
-        )}
-      </div>
-      {tabNames.length > 1 && (
-        <NoteTabStrip
-          names={tabNames}
-          activeIndex={activeTab}
-          readOnly={readOnly}
-          onSelect={showTab}
-          onRename={renameTab}
-          onDelete={deleteTab}
-        />
+          {meta && metaParts(meta).length > 0 && (
+            <p
+              className="text-xs text-fg-faint"
+              // Lines up with body text (and so with the title's text).
+              style={{ paddingLeft: LINE_TEXT_INSET_PX }}
+            >
+              {metaParts(meta).join(' · ')}
+            </p>
+          )}
+        </div>,
+        titleHost,
       )}
-      <div ref={containerRef} className="min-h-0 flex-1 overflow-y-auto" />
+      <div
+        ref={paneRef}
+        className="relative flex min-h-0 flex-1"
+        // Inherited by the text column and title (their maxWidth formula), so they narrow to fit the tabs.
+        style={
+          tabNames.length > 1 && isTabColumnBeside
+            ? ({ '--tab-column-shift': `${TAB_COLUMN_WIDTH_PX / 2}px` } as React.CSSProperties)
+            : undefined
+        }
+      >
+        {tabNames.length > 1 && (
+          // Wide pane: floats in the margin hugging the left edge of the centered text, so the text stays
+          // lined up with the title. Narrow pane (sidebars open, PDF side-by-side): no room there, so it tucks
+          // into the pane's left edge as a drawer with only its right edge peeking out; hover (or keyboard
+          // focus, e.g. while renaming) slides it out over the text. Peek = 18px: the strip's 8px right margin + a
+          // sliver of the box.
+          <div
+            className={
+              isTabColumnBeside
+                ? 'absolute inset-y-0 z-10'
+                : 'absolute left-0 top-0 z-20 flex flex-col transition-[translate] duration-panel ease-panel [translate:calc(18px-100%)_0] focus-within:[translate:0_0] hover:[translate:0_0] motion-reduce:transition-none'
+            }
+            style={
+              isTabColumnBeside
+                ? { right: `calc(50% + ${CONTENT_WIDTH} / 2 - var(--tab-column-shift, 0px))`, width: TAB_COLUMN_WIDTH_PX }
+                : { width: TAB_COLUMN_WIDTH_PX, maxHeight: '100%' }
+            }
+          >
+            <NoteTabStrip
+              names={tabNames}
+              activeIndex={activeTab}
+              readOnly={readOnly}
+              onSelect={showTab}
+              onRename={renameTab}
+              onDelete={deleteTab}
+              onAdd={addTab}
+              onReorder={reorderTab}
+            />
+          </div>
+        )}
+        <div ref={containerRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto" />
+      </div>
     </div>
   );
 }

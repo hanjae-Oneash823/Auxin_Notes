@@ -1,13 +1,13 @@
 import { Prec } from '@codemirror/state';
 import { EditorView, keymap, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 
-interface SlashCommand {
+export interface SlashCommand {
   label: string;
   snippet: string;
   cursorOffset: number;
 }
 
-const COMMANDS: SlashCommand[] = [
+export const SLASH_COMMANDS: SlashCommand[] = [
   { label: 'Heading 1', snippet: '# ', cursorOffset: 2 },
   { label: 'Heading 2', snippet: '## ', cursorOffset: 3 },
   { label: 'Heading 3', snippet: '### ', cursorOffset: 4 },
@@ -16,7 +16,7 @@ const COMMANDS: SlashCommand[] = [
   { label: 'Quote', snippet: '> ', cursorOffset: 2 },
   { label: 'Code block', snippet: '```\n\n```', cursorOffset: 4 },
   { label: 'Divider', snippet: '---\n', cursorOffset: 4 },
-  { label: 'Table', snippet: '| Column 1 | Column 2 | Column 3 |\n| -------- | -------- | -------- |\n|          |          |          |\n|          |          |          |\n', cursorOffset: 140 },
+  { label: 'Table', snippet: '| Column 1 | Column 2 | Column 3 |\n| -------- | -------- | -------- |\n|          |          |          |\n|          |          |          |\n', cursorOffset: 2 },
   { label: 'Image', snippet: '![]()', cursorOffset: 2 },
   { label: 'Wikilink', snippet: '[[]]', cursorOffset: 2 },
 ];
@@ -68,7 +68,7 @@ class SlashMenu {
     }
 
     const query = match[1].toLowerCase();
-    this.items = COMMANDS.filter((cmd) => cmd.label.toLowerCase().includes(query));
+    this.items = SLASH_COMMANDS.filter((cmd) => cmd.label.toLowerCase().includes(query));
     this.selectedIndex = 0;
     // `coordsAtPos` reads layout, which CodeMirror forbids mid-update — draw
     // once the update has finished.

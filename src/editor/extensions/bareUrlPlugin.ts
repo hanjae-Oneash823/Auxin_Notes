@@ -20,7 +20,7 @@ function isBareUrlNode(node: SyntaxNode): boolean {
 
 /** The `Autolink` extension emits `www.` and bare-email matches without a
  *  protocol/scheme — `openUrl` needs one to know this isn't a local path. */
-function toOpenableUrl(text: string): string {
+export function toOpenableUrl(text: string): string {
   if (/^[a-z][\w+.-]*:/i.test(text)) return text; // already has a scheme (http:, mailto:, xmpp:, ...)
   if (text.includes('@')) return `mailto:${text}`;
   return `https://${text}`;

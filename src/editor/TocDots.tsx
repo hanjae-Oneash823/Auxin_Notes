@@ -85,7 +85,7 @@ export function TocDots({ activePath }: TocDotsProps) {
               className="pointer-events-none absolute whitespace-nowrap opacity-0 transition-opacity duration-panel ease-panel group-hover:opacity-100"
               style={{
                 left: `${indent + DOT_SIZE + 4}px`,
-                fontSize: '0.95rem',
+                fontSize: 'var(--font-size-md)',
                 color: 'var(--color-fg)',
                 backgroundColor: 'var(--color-bg)',
                 border: '1px solid var(--border-default)',

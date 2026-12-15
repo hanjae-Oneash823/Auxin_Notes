@@ -31,7 +31,7 @@ export function openTableMenu(x: number, y: number, items: readonly TableMenuIte
     borderRadius: '8px',
     boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
     fontFamily: 'var(--font-family)',
-    fontSize: '0.85rem',
+    fontSize: 'var(--font-size-md)',
   });
 
   for (const item of items) {

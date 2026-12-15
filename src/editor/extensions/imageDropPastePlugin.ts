@@ -1,13 +1,7 @@
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { imageFilesFrom } from '../../canvas/canvasImages';
 import { insertImageBlob } from './imageInsert';
-
-function firstImageFile(files: Iterable<File>): File | undefined {
-  for (const file of files) {
-    if (file.type.startsWith('image/')) return file;
-  }
-  return undefined;
-}
 
 /**
  * Pasting or dragging-and-dropping an image into the editor saves it into
@@ -18,14 +12,14 @@ function firstImageFile(files: Iterable<File>): File | undefined {
 export function createImageDropPastePlugin(vaultRoot: string): Extension {
   return EditorView.domEventHandlers({
     paste(event, view) {
-      const file = firstImageFile(event.clipboardData?.files ?? []);
+      const file = imageFilesFrom(event.clipboardData)[0];
       if (!file) return false;
       event.preventDefault();
       void insertImageBlob(view, vaultRoot, file, file.name);
       return true;
     },
     drop(event, view) {
-      const file = firstImageFile(event.dataTransfer?.files ?? []);
+      const file = imageFilesFrom(event.dataTransfer)[0];
       if (!file) return false;
       event.preventDefault();
       void insertImageBlob(view, vaultRoot, file, file.name);

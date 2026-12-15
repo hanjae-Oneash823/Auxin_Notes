@@ -3,11 +3,10 @@ import { markdown } from '@codemirror/lang-markdown';
 import { bracketMatching, indentOnInput } from '@codemirror/language';
 import { EditorState, type Extension } from '@codemirror/state';
 import { drawSelection, dropCursor, EditorView, keymap } from '@codemirror/view';
-import { Autolink, Table } from '@lezer/markdown';
+import { Autolink } from '@lezer/markdown';
 import { createAnchorPlugin } from './anchorPlugin';
 import { createBareUrlPlugin } from './bareUrlPlugin';
 import { resolveCodeLanguage } from './codeLanguages';
-import { createHeadingFoldPlugin } from './headingFoldPlugin';
 import { createHideSyntaxPlugin } from './hideSyntaxPlugin';
 import { createImageDropPastePlugin } from './imageDropPastePlugin';
 import { createImageWidgetPlugin } from './imageWidget';
@@ -17,7 +16,7 @@ import { createMarkdownLinkPlugin } from './markdownLinkPlugin';
 import { createMathPlugin } from './mathPlugin';
 import { createSlashCommandPlugin } from './slashCommandPlugin';
 import { createSmoothWheelPlugin } from './smoothWheelPlugin';
-import { createTablePlugin } from './tablePlugin';
+import { TableSyntax, createTablePlugin } from './tablePlugin';
 import { createTagChipPlugin } from './tagChipWidget';
 import { auxinEditorTheme, auxinSyntaxHighlighting } from './theme';
 import { createWikilinkAutocomplete } from './wikilinkAutocomplete';
@@ -57,10 +56,9 @@ export function markdownSetup(
     // `Autolink` (GFM's bare-URL/email detection, not just the base
     // `<https://...>` angle-bracket form) — bareUrlPlugin.ts styles and
     // makes clickable the `URL` nodes it produces.
-    markdown({ codeLanguages: resolveCodeLanguage, extensions: [Autolink, Table] }),
+    markdown({ codeLanguages: resolveCodeLanguage, extensions: [Autolink, TableSyntax] }),
     auxinSyntaxHighlighting,
     createHideSyntaxPlugin(readOnly),
-    createHeadingFoldPlugin(),
     createImageWidgetPlugin((url) => resolveImagePath(vaultRoot, url), readOnly),
     createMathPlugin(readOnly),
     createTablePlugin(readOnly),

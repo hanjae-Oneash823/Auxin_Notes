@@ -9,7 +9,6 @@ import {
   WidgetType,
 } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
-import { headingFoldChanged, isHeadingFolded, toggleHeadingFold } from './headingFoldPlugin';
 import { isListItemLine, isOrderedListItemLine } from './listEditing';
 import { HEADING_LEVEL } from './markdownHeadingUtils';
 
@@ -60,8 +59,7 @@ export function createHideSyntaxPlugin(readOnly: boolean) {
         if (
           update.docChanged ||
           update.selectionSet ||
-          update.viewportChanged ||
-          headingFoldChanged(update.startState, update.state)
+          update.viewportChanged
         ) {
           this.decorations = buildDecorations(update.view, readOnly);
         }
@@ -204,17 +202,11 @@ function emitHeading(
     return;
   }
 
-  // Replace the `#` marks and the single space after them with a small
-  // level-scaled, clickable chevron — same "reveal raw markdown only while
-  // the cursor is in it" dual-mode as the callout `[!type]` marker above,
-  // just standing in for the mark itself rather than the whole thing.
+  // Hide the `#` marks and the single space after them — the same "reveal
+  // raw markdown only while the cursor is in it" dual-mode as the callout
+  // `[!type]` marker above.
   const contentStart = Math.min(mark.to + 1, node.to);
-  const folded = isHeadingFolded(view.state, node.from);
-  out.push({
-    from: mark.from,
-    to: contentStart,
-    deco: Decoration.replace({ widget: new HeadingIconWidget(view, level, node.from, folded) }),
-  });
+  out.push({ from: mark.from, to: contentStart, deco: HIDDEN });
   if (contentStart < node.to) {
     out.push({ from: contentStart, to: node.to, deco: Decoration.mark({ class: `cm-md-heading-${level}` }) });
   }
@@ -299,6 +291,7 @@ function emitListItemLines(out: DecoRange[], node: SyntaxNode, doc: Text) {
       pos = line.to + 1;
       continue;
     }
+    if (pos === node.from) markLineBeforeList(out, line, doc);
     const nextLine = line.number < doc.lines ? doc.line(line.number + 1) : null;
     const isLastBeforeNonList = nextLine !== null && !isListItemLine(nextLine.text);
     const classes = ['cm-md-list-line'];
@@ -307,6 +300,20 @@ function emitListItemLines(out: DecoRange[], node: SyntaxNode, doc: Text) {
     out.push({ from: line.from, to: line.from, deco: Decoration.line({ class: classes.join(' ') }) });
     pos = line.to + 1;
   }
+}
+
+/** A plain paragraph line directly above a list gets a tighter gap (cm-md-before-list), so the list
+ *  reads as attached to the sentence introducing it while the gap below it stays a full block break.
+ *  Skips lines that carry their own line decoration (headings, callouts, tables, fences, images) —
+ *  two line decorations on one line drop a class (see the heading line rule in theme.ts). */
+const NOT_PLAIN_PARAGRAPH = /^\s*$|^\s*(#{1,6}\s|>|\||```|~~~)|!\[/;
+const BEFORE_LIST_LINE = Decoration.line({ class: 'cm-md-before-list' });
+
+function markLineBeforeList(out: DecoRange[], line: Line, doc: Text) {
+  if (line.number === 1) return;
+  const prev = doc.line(line.number - 1);
+  if (isListItemLine(prev.text) || /^[ \t]/.test(prev.text) || NOT_PLAIN_PARAGRAPH.test(prev.text)) return;
+  out.push({ from: prev.from, to: prev.from, deco: BEFORE_LIST_LINE });
 }
 
 // Cycles disc → hollow ring → square → diamond every 4 levels (one shape
@@ -321,7 +328,7 @@ function emitListItemLines(out: DecoRange[], node: SyntaxNode, doc: Text) {
 // character's size and baseline position are set by whatever font happens
 // to be active, which is exactly what made the old bullets look inconsistent
 // (never quite centered on the text's x-height, and a different visual
-// weight per font). Same fixed-viewBox pattern as HEADING_ICON_SVG and
+// weight per font). Same fixed-viewBox pattern as
 // CALLOUT_ICON_SVG below — one shape, precisely sized and positioned via
 // CSS instead of trusting font metrics.
 const BULLET_ICON_SVGS = [
@@ -394,58 +401,6 @@ function emitListMark(out: DecoRange[], node: SyntaxNode, doc: Text) {
   const spaceMatch = /^ +/.exec(afterMark);
   if (spaceMatch) {
     out.push({ from: node.to, to: node.to + spaceMatch[0].length, deco: HIDDEN });
-  }
-}
-
-// A single muted glyph shared by every heading level (sizing scales by
-// level via the `cm-md-heading-icon-N` class in theme.ts instead) — drawn
-// pointing right at rest (collapsed) and rotated 90° via
-// `.cm-md-heading-icon-expanded` in theme.ts when its section is open,
-// rather than swapping to a second "down" glyph.
-const HEADING_ICON_SVG =
-  '<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-/** Stands in for a heading's own `#` marks while the cursor is elsewhere —
- *  same dual-mode precedent as `CalloutIconWidget` below, plus doubling as
- *  the fold/unfold control for the section under this heading (click
- *  dispatches `toggleHeadingFold`, same click-handling shape as
- *  `LinkChipWidget`/`ImageWidget` elsewhere in this file's sibling
- *  modules). */
-class HeadingIconWidget extends WidgetType {
-  constructor(
-    private readonly view: EditorView,
-    private readonly level: number,
-    private readonly headingPos: number,
-    private readonly folded: boolean,
-  ) {
-    super();
-  }
-
-  eq(other: HeadingIconWidget) {
-    return other.level === this.level && other.headingPos === this.headingPos && other.folded === this.folded;
-  }
-
-  toDOM() {
-    const icon = document.createElement('span');
-    icon.className = `cm-md-heading-icon cm-md-heading-icon-${this.level}${this.folded ? '' : ' cm-md-heading-icon-expanded'}`;
-    icon.innerHTML = HEADING_ICON_SVG;
-    icon.title = this.folded ? 'Expand section' : 'Collapse section';
-
-    // Same mousedown/click split as the image widget's edit button: without
-    // the mousedown preventDefault, CM6 first moves the cursor to wherever
-    // was clicked (inside the now-hidden mark range) before the click
-    // handler even runs.
-    icon.addEventListener('mousedown', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-    });
-    icon.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      this.view.dispatch({ effects: toggleHeadingFold.of(this.headingPos) });
-    });
-
-    return icon;
   }
 }
 
@@ -599,7 +554,7 @@ function emitCalloutSegment(
   // `Decoration.line()` push elsewhere (emitHeading / emitListItemLines)
   // with its own before/after spacing baked in. Two separate `.line()`
   // calls landing on the same position is the same "class silently dropped"
-  // CM6 quirk documented on `.cm-md-heading-icon` above — in practice
+  // CM6 quirk documented on the heading line rule in theme.ts — in practice
   // whichever push wins, the OTHER one's spacing vanishes, which is exactly
   // what produced the "no gap between a callout and the header after it"
   // bug this comment is here to prevent from coming back. Skipping the

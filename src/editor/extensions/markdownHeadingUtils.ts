@@ -1,7 +1,4 @@
-/** ATX heading node names → level. Shared by `hideSyntaxPlugin.ts` (styles
- *  and replaces a heading's own line) and `headingFoldPlugin.ts` (needs the
- *  same level info to find where a collapsed section ends) so the two can't
- *  drift apart on what counts as a heading. */
+/** ATX heading node names → level (used by `hideSyntaxPlugin.ts` to style a heading's own line). */
 export const HEADING_LEVEL: Record<string, number> = {
   ATXHeading1: 1,
   ATXHeading2: 2,

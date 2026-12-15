@@ -87,10 +87,12 @@ export function createSmoothWheelPlugin() {
           this.cancelGlide();
           return;
         }
-        event.preventDefault();
-
         const scroller = this.view.scrollDOM;
         const max = scroller.scrollHeight - scroller.clientHeight;
+        // An editor that grows with its content (the lab wiki) never scrolls itself; the page around it must.
+        if (max <= 0) return;
+        event.preventDefault();
+
         // Resync to the real scrollTop only when starting a fresh gesture
         // (no animation already in flight) — otherwise an external scroll
         // that happened between wheel events (jump-to-heading, cursor moved
