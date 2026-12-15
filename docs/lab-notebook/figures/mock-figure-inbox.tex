@@ -1,0 +1,27 @@
+% Mockup: project figures. Every figure is added by hand and linked to the run you choose.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[fill=achrome,draw=aborder,line width=0.4pt,rounded corners=3pt,anchor=north west,
+    minimum width=16.4cm,minimum height=5.45cm] at (0,0) {};
+  \node[ui,anchor=west] at (0.3,-0.35) {\faImage[regular]\ \ \textbf{Figures} \textcolor{amuted}{\sep scRNA batch correction \sep 3 added today}};
+  \node[btn,anchor=east] at (16.1,-0.35) {\faPlus\ Add figure (paste or drop)};
+  \draw[aborder,line width=0.3pt] (0,-0.62) -- (16.4,-0.62);
+
+  \foreach \x/\name/\prov/\pc/\k in {
+      0.3/{umap\_scvi\_nl30\_donor.png}/{from run 10:05 scvi\_nl30\_donor}/alink/1,
+      5.7/{ilisi\_by\_method.pdf}/{from run 16:02 benchmark}/alink/2,
+      11.1/{corr\_heatmap.png}/{no source run yet}/awarn/3} {
+    \node[uicard,anchor=north west,minimum width=5.0cm,minimum height=4.45cm] at (\x,-0.8) {};
+    \ifnum\k=1 \umapthumb{\x+0.15}{-0.95}{4.7}{2.35}{4} \fi
+    \ifnum\k=2 \barthumb{\x+0.15}{-0.95}{4.7}{2.35} \fi
+    \ifnum\k=3 \heatthumb{\x+0.15}{-0.95}{4.7}{2.35}{9} \fi
+    \node[font=\ttfamily\uiS,text=afg,anchor=north west,inner sep=0pt] at ({\x+0.15},-3.45) {\name};
+    \node[uism,anchor=north west,text=\pc] at ({\x+0.15},-3.75) {\faLink\ \prov};
+    \node[uidash,anchor=north west,minimum width=4.7cm,minimum height=0.45cm] at ({\x+0.15},-4.05) {};
+    \node[uism,anchor=west] at ({\x+0.25},-4.27) {caption\ldots};
+    \node[btn,anchor=north west] (b1) at ({\x+0.15},-4.7) {Set run\ldots};
+    \node[btn,right=3pt of b1] (b2) {Insert in log};
+    \node[btn,right=3pt of b2,text=amuted] {Open};
+  }
+  \callout{5.15,-3.75}{1}
+  \callout{15.95,-3.75}{2}
+\end{tikzpicture}

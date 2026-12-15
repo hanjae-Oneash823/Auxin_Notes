@@ -1,0 +1,77 @@
+% Mockup: resource library with preview pane.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \uiwindow{16.4}{9.3}{Lab / Library}
+  \labsidebar{9.3}{4}
+
+  \node[uih,anchor=west] at (3.9,-0.95) {Resources};
+  \node[uicard,anchor=west,minimum width=5.2cm,minimum height=0.42cm,draw=amuted] at (7.0,-0.95) {};
+  \node[uism,anchor=west] at (7.12,-0.95) {\faSearch\ \ \texttt{type:paper status:to-read harmony}};
+  \node[btn,anchor=east] at (15.9,-0.95) {\faPlus\ Add};
+  \node[btn,anchor=east] at (15.05,-0.95) {Import .bib};
+  \node[btn,anchor=east] at (13.75,-0.95) {Export .bib};
+
+  % filter tabs
+  \foreach \t/\x/\on in {All 23/3.9/1, Papers 9/4.62/0, Datasets 4/5.6/0, Repos 3/6.72/0, Tools 5/7.62/0, Links 2/8.47/0} {
+    \ifnum\on=1
+      \node[uichip,anchor=west,fill=aactive] at (\x,-1.5) {\t};
+    \else
+      \node[uichip,anchor=west,text=amuted] at (\x,-1.5) {\t};
+    \fi
+  }
+  \node[uism,anchor=east] at (11.45,-1.5) {this project \faChevronDown};
+
+  % table
+  \node[uicap,anchor=west] at (3.95,-1.95) {T Y P E};
+  \node[uicap,anchor=west] at (5.1,-1.95) {T I T L E};
+  \node[uicap,anchor=east] at (10.55,-1.95) {S T A T U S};
+  \node[uicap,anchor=east] at (11.45,-1.95) {U S E D};
+  \draw[aborder,line width=0.3pt] (3.9,-2.1) -- (11.5,-2.1);
+  \foreach \ty/\ti/\st/\stc/\u [count=\i] in {
+      paper/{Luecken 2022 \sep atlas integration benchmark}/to read/amuted/0,
+      paper/{Korsunsky 2019 \sep Harmony}/read/aok/6,
+      paper/{Lopez 2018 \sep scVI}/reading/alink/4,
+      dataset/{GSE96583 \sep Kang PBMC}/in use/aok/11,
+      dataset/{Pancreas atlas (lab internal)}/in use/aok/9,
+      repo/{scverse/scvi-tools}/in use/aok/7,
+      tool/{scanpy 1.10.2}/in use/aok/14,
+      tool/{scib-metrics 0.5.1}/in use/aok/5,
+      link/{HPC wiki \sep SLURM partitions}/reference/amuted/2,
+      file/{raw.h5ad (4.1 GB, linked)}/in use/aok/12} {
+    \pgfmathsetmacro{\yy}{-2.38-0.6*(\i-1)}
+    \ifnum\i=2
+      \fill[aactive,rounded corners=1pt] (3.85,{\yy+0.27}) rectangle (11.55,{\yy-0.27});
+    \fi
+    \node[uimono,anchor=west] at (3.95,\yy) {\ty};
+    \node[ui,anchor=west] at (5.1,\yy) {\ti};
+    \node[uism,anchor=east,text=\stc] at (10.55,\yy) {\st};
+    \node[uism,anchor=east] at (11.45,\yy) {\u};
+  }
+  \callout{3.7,-2.1}{1}
+
+  % preview pane
+  \fill[adash] (11.8,-1.25) rectangle (16.4,{-9.3+0.3});
+  \draw[aborder,line width=0.3pt] (11.8,-1.25) -- (11.8,{-9.3+0.3});
+  \node[uicap,anchor=west] at (12.0,-1.5) {P A P E R};
+  \node[ui,anchor=north west,text width=4.15cm,align=left] at (12.0,-1.72)
+    {\textbf{Fast, sensitive and accurate integration of single-cell data with Harmony}};
+  \node[uism,anchor=north west,text width=4.15cm,align=left] at (12.0,-2.42)
+    {Korsunsky I, Millard N, Fan J, et al.\\Nature Methods, 2019};
+  \node[uichip,anchor=north west] (pc1) at (12.0,-2.95) {\faFilePdf[regular]\ PDF \sep 12 highlights};
+  \node[uichip,anchor=north west] at (12.0,-3.35) {\texttt{korsunsky2019harmony} \ \faCopy[regular]};
+  \node[uicap,anchor=north west] at (12.0,-3.9) {U S E D \ \ I N};
+  \foreach \t [count=\i] in {{2 Nov 09:12 \sep memo},{28 Oct \sep run harmony\_theta2},{Decision: batch key = donor},{Canvas: pipeline},{Methods draft \sep para 2}} {
+    \pgfmathsetmacro{\yy}{-4.18-0.3*(\i-1)}
+    \node[ui,anchor=west,text=alink] at (12.0,\yy) {\t};
+  }
+  \callout{16.2,-3.9}{2}
+  \node[uicap,anchor=north west] at (12.0,-5.75) {M Y \ \ N O T E S};
+  \node[uism,anchor=north west,text width=4.15cm,align=left,text=afg] at (12.0,-6.0)
+    {Theta = diversity penalty; 0 means no push towards mixing. Default 2.
+     Iterates PCA embedding, so run after HVG + PCA.\\[2pt]
+     \textcolor{amuted}{p.\,4 highlight \sep p.\,6 highlight \sep +10}};
+  \node[btn,anchor=south west] at (12.0,-8.75) {Open PDF};
+  \node[btn,anchor=south west] at (13.15,-8.75) {Copy BibTeX};
+  \node[btn,anchor=south west] at (14.75,-8.75) {Cite in log};
+
+  \uifooter{9.3}{[Lab/\_library/papers/korsunsky2019-harmony.md] \ [23 resources, 4 projects]}
+\end{tikzpicture}

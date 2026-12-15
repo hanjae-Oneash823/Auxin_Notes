@@ -1,0 +1,22 @@
+% Phased roadmap. Bar length = relative effort, not calendar time.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \def\rowh{0.52}
+  \def\u{0.64}
+  \foreach \p/\name/\start/\len/\col/\done [count=\i] in {
+      P0/{File formats + parsers + index}/0/2/accent/{},
+      P1/{Day log, quick capture, carry-over}/2/2.5/accent/{usable daily},
+      P2/{Project home, cheatsheet, Q/D views}/4.5/1.5/accent/{},
+      P3/{Library, smart paste, reading, BibTeX}/4.5/3/accent!70/{},
+      P4/{Run form, duplicate, open runs, diff}/6/2.5/accent!70/{reproducible},
+      P5/{Figures linked to runs}/8.5/1.5/accent!55/{},
+      P6/{Canvas node types, DAG import}/8.5/2/accent!55/{},
+      P7/{Digest, exports, methods draft}/10.5/2/accent!40/{meeting-ready}} {
+    \pgfmathsetmacro{\yy}{-\rowh*(\i-1)}
+    \node[font=\sffamily\scriptsize\bfseries,anchor=east,text=ink] at (-4.45,\yy) {\p};
+    \node[font=\sffamily\scriptsize,anchor=west,text=ink] at (-4.35,\yy) {\name};
+    \fill[\col,rounded corners=1.5pt] (\start*\u,{\yy-0.17}) rectangle ({(\start+\len)*\u},{\yy+0.17});
+    \node[font=\sffamily\scriptsize\itshape,anchor=west,text=inkmuted] at ({(\start+\len)*\u+0.12},\yy) {\done};
+  }
+  \draw[rulec] (0,0.4) -- (0,-4.0);
+  \node[lbl,anchor=south west] at (0,0.35) {relative effort $\rightarrow$};
+\end{tikzpicture}

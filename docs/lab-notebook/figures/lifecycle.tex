@@ -1,0 +1,16 @@
+% Project lifecycle: phases along the top; the expensive "8 months later" question at the end.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \lab [count=\i] in {Question,Literature,Data,Explore,Experiment,Analyse,Write,Revise} {
+    \pgfmathsetmacro{\xx}{(\i-1)*2.0}
+    \pgfmathtruncatemacro{\shade}{4+\i*3}
+    \node[box,minimum width=1.78cm,minimum height=0.7cm,font=\sffamily\footnotesize\bfseries,
+      fill=accent!\shade] (ph\i) at (\xx,0) {\lab};
+  }
+  \foreach \i in {1,...,7} {
+    \pgfmathtruncatemacro{\j}{\i+1}
+    \draw[arr] (ph\i) -- (ph\j);
+  }
+  \draw[darr,draw=lossc,rounded corners=4pt] (ph8.south) -- ++(0,-0.55) -| (ph5.south);
+  \node[font=\sffamily\scriptsize,text=lossc,anchor=north] at ($(ph6.south)!0.5!(ph7.south)+(0,-0.6)$)
+    {Reviewer 2, eight months later: \emph{``which parameters, which data version, why this method?''}};
+\end{tikzpicture}

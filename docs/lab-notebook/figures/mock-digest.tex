@@ -1,0 +1,75 @@
+% Mockup: weekly digest / lab-meeting export. Left: options. Right: generated preview.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \uiwindow{16.4}{11.2}{Lab / Digest}
+  % options panel
+  \fill[achrome] (0,-0.42) rectangle (4.6,{-11.2+0.3});
+  \draw[aborder,line width=0.3pt] (4.6,-0.42) -- (4.6,{-11.2+0.3});
+  \node[uih2,anchor=west] at (0.3,-0.85) {Digest};
+  \node[uicap,anchor=west] at (0.3,-1.3) {R A N G E};
+  \node[uichip,anchor=west] (r1) at (0.3,-1.62) {last 7 days};
+  \node[uichip,right=2pt of r1,fill=aactive] (r2) {since last meeting};
+  \node[uichip,right=2pt of r2] {custom};
+  \node[uicap,anchor=west] at (0.3,-2.15) {P R O J E C T S};
+  \node[ui,anchor=west] at (0.3,-2.45) {\faCheckSquare[regular]\ scRNA batch correction};
+  \node[ui,anchor=west,text=amuted] at (0.3,-2.75) {\faSquare[regular]\ TF motif enrichment};
+  \node[uicap,anchor=west] at (0.3,-3.25) {I N C L U D E};
+  \foreach \t/\on [count=\i] in {Results with figures/1, Decisions/1, Dead ends/1, Open questions/1,
+      {Questions tagged ask PI}/1, Hours per project/1, Full run table/0, Memos/0} {
+    \pgfmathsetmacro{\yy}{-3.55-0.3*(\i-1)}
+    \ifnum\on=1
+      \node[ui,anchor=west] at (0.3,\yy) {\faCheckSquare[regular]\ \t};
+    \else
+      \node[ui,anchor=west,text=amuted] at (0.3,\yy) {\faSquare[regular]\ \t};
+    \fi
+  }
+  \node[uicap,anchor=west] at (0.3,-6.25) {F O R M A T};
+  \node[uichip,anchor=west,fill=aactive] (f1) at (0.3,-6.57) {Markdown note};
+  \node[uichip,right=2pt of f1] (f2) {PDF};
+  \node[uichip,right=2pt of f2] {Slide outline};
+  \node[uism,anchor=north west,text width=4.0cm,align=left] at (0.3,-7.0)
+    {Saved as a normal note in \texttt{Lab/<project>/digests/}, so you can edit it before the meeting.
+     Every line links back to its log entry.};
+  \node[btn,anchor=west] at (0.3,-8.2) {\faFileExport\ Create digest};
+  \node[btn,anchor=west] at (2.35,-8.2) {\faCopy[regular]\ Copy};
+  \callout{4.45,-3.25}{1}
+
+  % preview (paper look)
+  \fill[white,rounded corners=1.5pt] (5.0,-0.75) rectangle (16.0,-10.65);
+  \begin{scope}[every node/.style={text=ink,inner sep=0pt,anchor=north west}]
+    \node[font=\sffamily\bfseries\fontsize{10}{12}\selectfont] at (5.45,-1.05) {Group meeting update \textcolor{inkmuted}{\sep} scRNA batch correction};
+    \node[font=\sffamily\uiS,text=inkmuted] at (5.45,-1.55) {27 Oct -- 2 Nov 2026 \sep 14 h 20 m logged \sep 9 runs \sep 2 decisions};
+    \node[font=\sffamily\bfseries\uiF] at (5.45,-2.0) {Done};
+    \node[font=\sffamily\uiF,text width=6.0cm,align=left] at (5.45,-2.3)
+      {\textbullet\ QC + HVG for both atlases \textcolor{accent}{[28 Oct]}\\
+       \textbullet\ scVI tuned: n\_latent 30 best of 10/20/30/50 \textcolor{accent}{[30 Oct]}\\
+       \textbullet\ Harmony and scVI benchmarked on full data \textcolor{accent}{[2 Nov]}};
+    \node[font=\sffamily\bfseries\uiF] at (5.45,-3.45) {Key result};
+    \node[font=\sffamily\uiF,text width=6.0cm,align=left] at (5.45,-3.75)
+      {scVI reaches iLISI 0.74 vs 0.66 for Harmony, with equal cLISI (0.97--0.98). Rare beta-cell cluster preserved by both. \textcolor{accent}{[2 Nov]}};
+    \node[font=\sffamily\bfseries\uiF] at (5.45,-4.85) {Decisions};
+    \node[font=\sffamily\uiF,text width=6.0cm,align=left] at (5.45,-5.15)
+      {\textbullet\ Donor, not sample, is the batch key: samples are nested in donors. \textcolor{accent}{[2 Nov]}\\
+       \textbullet\ BBKNN only on a 200k subsample. \textcolor{accent}{[29 Oct]}};
+    \node[font=\sffamily\bfseries\uiF] at (5.45,-6.15) {Dead ends};
+    \node[font=\sffamily\uiF,text width=6.0cm,align=left] at (5.45,-6.45)
+      {\textbullet\ BBKNN on 1.2M cells: out of memory at 64 GB. \textcolor{accent}{[29 Oct]}};
+    \node[font=\sffamily\bfseries\uiF] at (5.45,-7.0) {Next};
+    \node[font=\sffamily\uiF,text width=6.0cm,align=left] at (5.45,-7.3)
+      {\textbullet\ BBKNN subsample run; full scIB table\\
+       \textbullet\ Draft recommendation for 20 Nov meeting};
+    \node[font=\sffamily\bfseries\uiF] at (5.45,-8.1) {For discussion};
+    \node[font=\sffamily\uiF,text width=6.0cm,align=left] at (5.45,-8.4)
+      {\textbullet\ Are scIB defaults the right metric set for the group?\\
+       \textbullet\ OK to store the subsampled object on shared scratch?};
+  \end{scope}
+  \umapthumb{11.9}{-1.95}{3.7}{2.6}{4}
+  \draw[rulec,line width=0.3pt] (11.9,-1.95) rectangle (15.6,-4.55);
+  \node[font=\sffamily\uiS,text=inkmuted,anchor=north west,text width=3.7cm,align=left,inner sep=0pt] at (11.9,-4.65)
+    {UMAP, scVI latent, coloured by donor. From run \texttt{scvi\_nl30\_donor}.};
+  \barthumb{11.9}{-5.6}{3.7}{2.0}
+  \draw[rulec,line width=0.3pt] (11.9,-5.6) rectangle (15.6,-7.6);
+  \node[font=\sffamily\uiS,text=inkmuted,anchor=north west,text width=3.7cm,align=left,inner sep=0pt] at (11.9,-7.7)
+    {iLISI by method. From run \texttt{benchmark}.};
+  \callout{16.15,-2.3}{2}
+  \uifooter{11.2}{[digest: Lab/scrna-batch-correction/digests/2026-11-02.md]}
+\end{tikzpicture}

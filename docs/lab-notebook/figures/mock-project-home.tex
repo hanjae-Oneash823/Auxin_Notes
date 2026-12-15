@@ -1,0 +1,97 @@
+% Mockup: project home.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \uiwindow{16.4}{10.2}{Lab / scRNA batch correction}
+  \labsidebar{10.2}{1}
+
+  % title + meta
+  \node[uih,anchor=west] at (3.9,-0.95) {scRNA batch correction};
+  \node[uichip,anchor=west,text=aok] (m1) at (3.9,-1.45) {\faCircle[regular]\ active};
+  \node[uichip,right=3pt of m1] (m2) {started 14 Sep 2026};
+  \node[uichip,right=3pt of m2] (m3) {\faServer\ lab-server:\texttt{\textasciitilde/code/scbatch}};
+  \node[uichip,right=3pt of m3] (m4) {\faClock[regular]\ 31 h this month};
+  \node[uichip,right=3pt of m4] (m5) {\faEllipsisH};
+
+  % goal
+  \node[uicap,anchor=west] at (3.9,-1.95) {G O A L};
+  \node[ui,anchor=north west,text width=7.4cm,align=left] at (3.9,-2.1)
+    {Benchmark Harmony, scVI and BBKNN on the lab's PBMC + pancreas atlas and choose one method for the shared preprocessing pipeline. Deliverable: figure set + recommendation for group meeting, 20 Nov.};
+
+  % where you left off
+  \node[uidash,anchor=north west,minimum width=7.6cm,minimum height=1.5cm] (left) at (3.9,-2.95) {};
+  \node[uicap,anchor=north west] at (4.05,-3.07) {W H E R E \ \ Y O U \ \ L E F T \ \ O F F};
+  \node[uism,anchor=north east] at (11.35,-3.07) {Fri 30 Oct, 18:42};
+  \node[ui,anchor=north west,text width=7.2cm,align=left] at (4.05,-3.35)
+    {scVI (n\_latent = 30) finished. iLISI 0.71 vs 0.59 for Harmony, cLISI equal.};
+  \node[kind=awarn,anchor=north west] at (4.05,-3.85) {NEXT};
+  \node[ui,anchor=north west] at (4.68,-3.86) {rerun scVI with \emph{donor} as the batch key};
+  \node[btn,anchor=south east] at (11.4,-4.37) {open today's log \ \faLevelDown*};
+  \callout{3.75,-2.95}{1}
+
+  % cheatsheet
+  \node[uicard,anchor=north west,minimum width=4.1cm,minimum height=2.45cm] at (11.8,-1.95) {};
+  \node[uicap,anchor=north west] at (11.95,-2.07) {C H E A T S H E E T};
+  \foreach \k/\v [count=\i] in {data/{/scratch/hk/pbmc\_panc/}, env/{conda activate scbatch},
+      submit/{sbatch slurm/scvi.sh}, repo/{\textasciitilde/code/scbatch}, ref/{GRCh38, GENCODE v44}} {
+    \pgfmathsetmacro{\yy}{-2.48-0.36*(\i-1)}
+    \node[uism,anchor=west] at (11.95,\yy) {\k};
+    \node[font=\ttfamily\uiS,text=afg,anchor=west,inner sep=0pt] at (12.6,\yy) {\v};
+    \node[uism,anchor=east] at (15.75,\yy) {\faCopy[regular]};
+  }
+  \callout{15.9,-1.95}{2}
+
+  % three cards
+  \foreach \x/\title in {3.9/{O P E N \ \ Q U E S T I O N S \ \ 3}, 7.95/{R E C E N T \ \ R U N S}, 12.0/{R E A D I N G \ \ Q U E U E \ \ 4}} {
+    \node[uicard,anchor=north west,minimum width=3.9cm,minimum height=2.75cm] at (\x,-4.75) {};
+    \node[uicap,anchor=north west] at ({\x+0.15},-4.87) {\title};
+  }
+  % questions
+  \foreach \t/\tag/\yy/\ty in {{Does scVI merge the rare beta-cell subtypes?}/{}/-5.2/0,
+      {Donor or sample as batch key?}/{\textcolor{aok}{answered 2 Nov}}/-5.85/-6.12,
+      {Which scIB metrics does the PI care about?}/{\textcolor{awarn}{ask PI}}/-6.45/-6.98} {
+    \node[ui,anchor=north west,text width=3.55cm,align=left] at (4.05,\yy) {\textcolor{kq}{\faQuestion}\ \t};
+    \node[uism,anchor=north west] at (4.25,\ty) {\tag};
+  }
+  \callout{3.75,-4.75}{3}
+  % runs
+  \foreach \c/\n/\m [count=\i] in {aok/{scvi nl30 donor}/{42 min \sep today},
+      aok/{harmony theta 1}/{6 min \sep today}, abroken/{bbknn full 1.2M}/{OOM \sep 29 Oct},
+      aok/{scvi nl30 sample}/{39 min \sep 30 Oct}, awarn/{bbknn 200k}/{running \sep 1 h 20 m}} {
+    \pgfmathsetmacro{\yy}{-5.32-0.42*(\i-1)}
+    \fill[\c] (8.15,\yy) circle (0.045);
+    \node[font=\ttfamily\uiS,text=afg,anchor=west,inner sep=0pt] at (8.3,\yy) {\n};
+    \node[uism,anchor=east] at (11.7,\yy) {\m};
+  }
+  \callout{7.8,-4.75}{4}
+  % reading
+  \foreach \t/\s/\c [count=\i] in {{Luecken 2022, atlas integration benchmark}/to read/amuted,
+      {Lopez 2018, scVI}/reading/alink, {Polanski 2020, BBKNN}/to read/amuted,
+      {Korsunsky 2019, Harmony}/read/aok} {
+    \pgfmathsetmacro{\yy}{-5.32-0.52*(\i-1)}
+    \node[ui,anchor=west,text width=2.75cm,align=left] at (12.15,\yy) {\faFile*[regular]\ \t};
+    \node[uism,anchor=east,text=\c] at (15.75,\yy) {\s};
+  }
+
+  % activity
+  \node[uicap,anchor=west] at (3.9,-7.85) {L A S T \ \ 1 2 \ \ W E E K S};
+  \pgfmathdeclarerandomlist{lv}{{0}{0}{18}{30}{45}{60}{80}}
+  \pgfmathsetseed{11}
+  \foreach \w in {0,...,11} {
+    \foreach \d in {0,...,6} {
+      \pgfmathrandomitem{\v}{lv}
+      \ifnum\d>4 \def\v{0}\fi
+      \fill[atag!\v!acard,rounded corners=0.4pt] ({3.9+\w*0.22},{-8.05-\d*0.22}) rectangle ++(0.18,-0.18);
+    }
+  }
+  \node[uism,anchor=north west,text width=5.4cm,align=left] at (6.75,-8.0)
+    {\textcolor{afg}{58 log days} \sep 41 runs \sep 9 decisions \sep 3 dead ends\\[2pt]
+     Busiest: week of 19 Oct (scVI tuning).\\[2pt]
+     \textcolor{alink}{Weekly digest \faAngleRight}};
+  \node[uism,anchor=north west,text width=3.6cm,align=left] at (12.0,-8.0)
+    {\textcolor{afg}{Pinned}\\[2pt]
+     \textcolor{alink}{Pipeline canvas}\\
+     \textcolor{alink}{Methods draft}\\
+     \textcolor{alink}{Meeting notes with PI}};
+  \callout{3.75,-7.85}{5}
+
+  \uifooter{10.2}{[vault: \textasciitilde/Documents/auxin\_oneash] \ [Lab/scrna-batch-correction] \ [today: 4 entries]}
+\end{tikzpicture}

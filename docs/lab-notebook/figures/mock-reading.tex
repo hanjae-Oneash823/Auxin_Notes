@@ -1,0 +1,60 @@
+% Mockup: reading a paper. PDF left, the paper's note right; highlights land in the note with page refs.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \uiwindow{16.4}{8.4}{Lab / Library / Korsunsky 2019}
+  % pdf page
+  \fill[afooter] (0,-0.42) rectangle (8.6,{-8.4+0.3});
+  \fill[white] (0.6,-0.7) rectangle (8.0,-7.6);
+  \pgfmathsetseed{3}
+  \foreach \i in {0,...,30} {
+    \pgfmathsetmacro{\yy}{-1.4-0.19*\i}
+    \pgfmathsetmacro{\len}{3.0+0.3*rand}
+    \ifnum\i<14
+      \fill[gray!35] (1.0,\yy) rectangle ({1.0+\len},{\yy-0.06});
+    \fi
+    \fill[gray!35] (4.5,\yy) rectangle ({4.5+\len},{\yy-0.06});
+  }
+  \fill[gray!70] (1.0,-0.95) rectangle (6.2,-1.08);
+  % highlighted block
+  \fill[awarn,opacity=0.45] (4.42,-2.1) rectangle (7.62,-2.72);
+  % figure on page
+  \umapthumb{1.0}{-4.25}{3.2}{2.2}{8}
+  \draw[gray!50,line width=0.3pt] (1.0,-4.25) rectangle (4.2,-6.45);
+  \node[font=\sffamily\uiT,text=gray] at (2.6,-6.65) {Figure 2};
+  % selection popover
+  \node[fill=achrome,draw=aborder,line width=0.3pt,rounded corners=1.5pt,anchor=north west,
+    inner xsep=4pt,inner ysep=3pt,font=\sffamily\uiS,text=afg] at (3.2,-2.85)
+    {\faHighlighter\ highlight \quad \faComment*[regular]\ note \quad \faArrowRight\ to today's log \quad \faCopy[regular]\ quote + cite};
+  \node[uism,anchor=north] at (4.3,-7.7) {p.\,4 / 12 \quad \faSearchMinus \quad 110\% \quad \faSearchPlus};
+  \callout{7.8,-2.1}{1}
+
+  % note panel
+  \node[uicap,anchor=west] at (8.95,-0.75) {P A P E R \ \ N O T E};
+  \node[uichip,anchor=east,text=alink] at (16.1,-0.75) {reading \faChevronDown};
+  \node[ui,anchor=north west,text width=7.0cm,align=left] at (8.95,-1.0)
+    {\textbf{Fast, sensitive and accurate integration of single-cell data with Harmony}};
+  \node[uism,anchor=north west] at (8.95,-1.62) {Nature Methods 2019 \sep \texttt{korsunsky2019harmony} \sep doi 10.1038/s41592-019-0619-0};
+  \draw[aborder,line width=0.3pt] (8.95,-1.9) -- (16.1,-1.9);
+  \node[uih2,anchor=north west] at (8.95,-2.02) {Summary (mine)};
+  \node[ui,anchor=north west,text width=7.1cm,align=left] at (8.95,-2.37)
+    {Iterative soft clustering in PCA space with a diversity penalty per batch; corrects the embedding, not counts.
+     Scales to about a million cells on a workstation.};
+  \node[uih2,anchor=north west] at (8.95,-3.4) {Highlights};
+  \foreach \p/\t [count=\i] in {4/{theta: diversity penalty. Higher = more mixing; 0 = none.},
+      4/{sigma: soft-clustering width.},
+      6/{Benchmarks on PBMC: compare to our donor-key setup.}} {
+    \pgfmathsetmacro{\yy}{-3.75-0.45*(\i-1)}
+    \fill[awarn] (8.95,\yy) rectangle (9.0,{\yy-0.36});
+    \node[uism,anchor=north west] at (9.12,\yy) {p.\,\p};
+    \node[ui,anchor=north west,text width=6.3cm,align=left] at (9.6,\yy) {\t};
+  }
+  \callout{16.25,-3.4}{2}
+  \node[uih2,anchor=north west] at (8.95,-5.2) {Relevance};
+  \node[ui,anchor=north west,text width=7.1cm,align=left] at (8.95,-5.55)
+    {Explains why theta = 2 over-corrects our pancreas data (log 2 Nov 09:12). Cite in methods for the Harmony settings.};
+  \node[uih2,anchor=north west] at (8.95,-6.35) {Used in};
+  \node[ui,anchor=north west,text=alink] at (8.95,-6.7) {2 Nov memo \sep run harmony\_theta1 \sep Methods draft};
+  \node[btn,anchor=south west] at (8.95,-7.95) {Copy BibTeX};
+  \node[btn,anchor=south west] at (10.55,-7.95) {Mark read};
+  \node[btn,anchor=south west] at (11.85,-7.95) {Open in reading queue};
+  \uifooter{8.4}{[Lab/\_library/papers/korsunsky2019-harmony.md] \ [pdf: Lab/\_library/pdfs/korsunsky2019.pdf]}
+\end{tikzpicture}

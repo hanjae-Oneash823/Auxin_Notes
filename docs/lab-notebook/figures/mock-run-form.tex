@@ -1,0 +1,66 @@
+% Mockup: manual run entry. Only the command is required; everything else is optional and remembered.
+\begin{tikzpicture}[x=1cm,y=1cm,
+    fld/.style={uidash,anchor=north west,minimum height=0.42cm},
+    flab/.style={uicap,anchor=south west}]
+  \node[fill=achrome,draw=aborder,line width=0.4pt,rounded corners=3pt,anchor=north west,
+    minimum width=16.4cm,minimum height=8.15cm] at (0,0) {};
+  \node[ui,anchor=west] at (0.3,-0.35) {\textcolor{krun}{\faTerminal}\ \ \textbf{New run} \textcolor{amuted}{\sep scRNA batch correction \sep Mon 2 Nov, 10:05}};
+  \node[btn,anchor=east] at (16.1,-0.35) {\faClone[regular]\ Duplicate last run \faChevronDown};
+  \callout{16.25,-0.12}{1}
+  \draw[aborder,line width=0.3pt] (0,-0.62) -- (16.4,-0.62);
+
+  % command
+  \node[flab] at (0.3,-0.95) {C O M M A N D \ \ (required)};
+  \node[fld,minimum width=15.8cm,minimum height=0.6cm,draw=amuted] at (0.3,-1.0) {};
+  \node[font=\ttfamily\uiF,text=afg,anchor=west,inner sep=0pt] at (0.45,-1.3)
+    {python train\_scvi.py --n-latent 30 --batch-key donor --seed 0\textcolor{afg}{|}};
+
+  % parsed params
+  \node[uism,anchor=west] at (0.3,-1.9) {Parameters read from the command above:};
+  \node[uichip,anchor=west] (p1) at (3.95,-1.9) {n-latent = 30};
+  \node[uichip,right=3pt of p1] (p2) {batch-key = donor};
+  \node[uichip,right=3pt of p2] (p3) {seed = 0};
+  \node[uism,right=6pt of p3] {\faPen\ edit};
+  \callout{0.15,-1.9}{2}
+
+  % two columns of optional fields
+  \foreach \lab/\val/\x/\y/\w in {
+      N A M E/{scvi\_nl30\_donor}/0.3/-2.45/7.7,
+      H O S T/{lab-server \ \textcolor{amuted}{\faChevronDown}}/8.4/-2.45/7.7,
+      F O L D E R/{\textasciitilde/code/scbatch}/0.3/-3.25/7.7,
+      E N V I R O N M E N T/{scbatch \ \textcolor{amuted}{\faChevronDown}}/8.4/-3.25/3.7,
+      J O B \ \ I D/{\textcolor{amuted}{optional, e.g. 4815162}}/12.4/-3.25/3.7,
+      C O M M I T/{a1b9f3e \ \textcolor{amuted}{\uiS\faSquare[regular]\ uncommitted}}/0.3/-4.05/3.7,
+      D U R A T I O N/{42m}/4.3/-4.05/3.7,
+      O U T P U T S/{results/scvi\_nl30\_donor/}/8.4/-4.05/7.7,
+      M E T R I C S/{ilisi=0.74 \ clisi=0.97}/0.3/-4.85/7.7} {
+    \node[flab] at (\x,\y) {\lab};
+    \node[fld,minimum width=\w cm] at (\x,{\y-0.05}) {};
+    \node[ui,anchor=west] at ({\x+0.12},{\y-0.26}) {\val};
+  }
+  \callout{16.25,-2.45}{3}
+
+  % status
+  \node[flab] at (8.4,-4.85) {S T A T U S};
+  \node[uichip,anchor=north west] (s1) at (8.4,-4.92) {running};
+  \node[uichip,right=3pt of s1,fill=aok,text=abg] (s2) {done};
+  \node[uichip,right=3pt of s2] (s3) {failed};
+  \node[uichip,right=3pt of s3] (s4) {out of memory};
+  \node[uichip,right=3pt of s4] (s5) {timed out};
+  \node[uichip,right=3pt of s5] (s6) {killed};
+  \callout{16.25,-4.85}{4}
+
+  % notes / error
+  \node[flab] at (0.3,-5.65) {N O T E S \ \ /\ \ E R R O R \ \ O U T P U T};
+  \node[fld,minimum width=15.8cm,minimum height=1.35cm] at (0.3,-5.7) {};
+  \node[ui,anchor=north west,text width=15.4cm,align=left,text=amuted] at (0.45,-5.85)
+    {first scVI run with donor as batch key; compare with scvi\_nl30\_sample from 30 Oct.\\[2pt]
+     \textcolor{afaint}{Paste error text here if it failed. Long output is folded on the run card.}};
+
+  % footer
+  \draw[aborder,line width=0.3pt] (0,-7.35) -- (16.4,-7.35);
+  \node[uism,anchor=west] at (0.3,-7.75)
+    {\texttt{Cmd+Enter} save \sep \texttt{Tab} next field \sep empty fields are left out of the note \sep host, folder and environment remember your last values};
+  \node[btn,anchor=east] at (16.1,-7.75) {Save};
+  \node[btn,anchor=east] at (15.15,-7.75) {Save as running};
+\end{tikzpicture}

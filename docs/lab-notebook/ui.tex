@@ -1,0 +1,229 @@
+% ui.tex -- preamble: fonts, colours, and TikZ helpers for Auxin mockups.
+% Colours mirror src/design/tokens.css (dark theme) so mockups read as Auxin.
+
+\usepackage[T1]{fontenc}
+\usepackage[default,semibold]{sourcesanspro}
+\usepackage[scale=0.86]{sourcecodepro}
+\usepackage{fontawesome5}
+\usepackage[a4paper,margin=2.1cm,top=2.3cm,bottom=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.geometric,decorations.pathreplacing}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------- colours
+% Auxin tokens (tokens.css, dark)
+\definecolor{abg}{HTML}{0B0B0C}
+\definecolor{achrome}{HTML}{1B1B1E}
+\definecolor{acard}{HTML}{252529}
+\definecolor{aactive}{HTML}{38383E}
+\definecolor{adash}{HTML}{131315}
+\definecolor{afooter}{HTML}{121214}
+\definecolor{aborder}{HTML}{3A3A40}
+\definecolor{afg}{HTML}{F2F2F2}
+\definecolor{amuted}{HTML}{9E9EA3}
+\definecolor{afaint}{HTML}{5C5C61}
+\definecolor{alink}{HTML}{4DC8F2}
+\definecolor{atag}{HTML}{ABE565}
+\definecolor{awarn}{HTML}{E9BC61}
+\definecolor{abroken}{HTML}{C9776B}
+\definecolor{aok}{HTML}{6FAE85}
+\definecolor{tlred}{HTML}{FF5F57}
+\definecolor{tlyellow}{HTML}{FEBC2E}
+\definecolor{tlgreen}{HTML}{28C840}
+% entry kinds
+\definecolor{kmemo}{HTML}{C8C8CC}
+\definecolor{krun}{HTML}{4DC8F2}
+\definecolor{kresult}{HTML}{ABE565}
+\definecolor{kdecision}{HTML}{B9A3F2}
+\definecolor{kdead}{HTML}{C9776B}
+\definecolor{kq}{HTML}{E9BC61}
+% plot colours for thumbnails
+\definecolor{p1}{HTML}{4C78A8}
+\definecolor{p2}{HTML}{F58518}
+\definecolor{p3}{HTML}{54A24B}
+\definecolor{p4}{HTML}{E45756}
+% document colours
+\definecolor{ink}{HTML}{1D1D1F}
+\definecolor{inkmuted}{HTML}{6B6B70}
+\definecolor{rulec}{HTML}{D6D6DB}
+\definecolor{paper}{HTML}{F6F6F8}
+\definecolor{accent}{HTML}{1F7FA6}
+\definecolor{callout}{HTML}{F2672E}
+\definecolor{lossc}{HTML}{B5523F}
+
+\color{ink}
+
+% ---------------------------------------------------------------- type
+\titleformat{\section}{\sffamily\bfseries\Large}{\color{accent}\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\bfseries\large}{\color{accent}\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.4em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.15em,topsep=0.3em,leftmargin=1.3em}
+\captionsetup{font={small,sf},labelfont={bf,color=accent},justification=raggedright,singlelinecheck=false}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{inkmuted}Auxin \textperiodcentered{} Lab Notebook proposal}
+\fancyfoot[R]{\footnotesize\color{inkmuted}\thepage}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible,keepspaces=true,upquote=true,
+  backgroundcolor=\color{paper},frame=single,rulecolor=\color{rulec},
+  framesep=6pt,xleftmargin=6pt,xrightmargin=6pt,
+  showstringspaces=false,breaklines=true,
+  commentstyle=\color{inkmuted},keywordstyle=\color{accent}\bfseries,
+}
+
+\newcommand{\sep}{\,\textperiodcentered\,}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% numbered callout used in prose to point at mockup markers
+\newcommand{\co}[1]{\tikz[baseline=-0.6ex]\node[circle,fill=callout,text=white,
+  font=\sffamily\bfseries\fontsize{6}{6}\selectfont,inner sep=0pt,minimum size=9pt]{#1};}
+
+\newtcolorbox{note}[1][]{enhanced,colback=paper,colframe=paper,boxrule=0pt,
+  borderline west={2pt}{0pt}{accent},arc=0pt,left=8pt,right=6pt,top=4pt,bottom=4pt,
+  fontupper=\small,#1}
+
+% ---------------------------------------------------------------- tikz: ui
+\newcommand{\uiF}{\fontsize{6.4}{8}\selectfont}
+\newcommand{\uiS}{\fontsize{5.4}{6.8}\selectfont}
+\newcommand{\uiT}{\fontsize{4.8}{6}\selectfont}
+
+\tikzset{
+  ui/.style={font=\sffamily\uiF,text=afg,inner sep=0pt},
+  uism/.style={font=\sffamily\uiS,text=amuted,inner sep=0pt},
+  uih/.style={font=\sffamily\bfseries\fontsize{12}{14}\selectfont,text=afg,inner sep=0pt},
+  uih2/.style={font=\sffamily\bfseries\fontsize{8}{10}\selectfont,text=afg,inner sep=0pt},
+  uimono/.style={font=\ttfamily\uiS,text=amuted,inner sep=0pt},
+  uicap/.style={font=\ttfamily\uiT,text=amuted,inner sep=0pt},
+  uicard/.style={fill=acard,draw=aborder,line width=0.3pt,rounded corners=1.5pt},
+  uidash/.style={fill=adash,draw=aborder,line width=0.3pt,rounded corners=1.5pt},
+  uichip/.style={draw=aborder,line width=0.3pt,rounded corners=1pt,inner xsep=2.2pt,
+    inner ysep=1.6pt,font=\sffamily\uiS,text=afg},
+  kind/.style={fill=#1,rounded corners=1pt,inner xsep=2.2pt,inner ysep=1.3pt,
+    font=\ttfamily\uiT,text=abg},
+  btn/.style={fill=aactive,draw=aborder,line width=0.3pt,rounded corners=1pt,
+    inner xsep=3pt,inner ysep=2pt,font=\sffamily\uiS,text=afg},
+  callout/.style={circle,fill=callout,text=white,font=\sffamily\bfseries\fontsize{6}{6}\selectfont,
+    inner sep=0pt,minimum size=9pt},
+  % light diagram styles
+  box/.style={draw=rulec,fill=white,rounded corners=2pt,font=\sffamily\small,align=center,
+    inner sep=4pt,text=ink},
+  pbox/.style={draw=rulec,fill=paper,rounded corners=2pt,font=\sffamily\small,align=center,
+    inner sep=4pt,text=ink},
+  abox/.style={draw=accent,fill=accent!8,rounded corners=2pt,font=\sffamily\small,align=center,
+    inner sep=4pt,text=ink},
+  arr/.style={-{Stealth[length=4pt]},draw=inkmuted,line width=0.6pt},
+  darr/.style={-{Stealth[length=4pt]},draw=inkmuted,line width=0.5pt,dashed},
+  lbl/.style={font=\sffamily\scriptsize,text=inkmuted,inner sep=1pt},
+}
+
+\newcommand{\callout}[2]{\node[callout] at (#1) {#2};}
+
+% \uiwindow{width}{height}{title}
+\newcommand{\uiwindow}[3]{%
+  \begin{scope}
+    \clip[rounded corners=3pt] (0,0) rectangle (#1,-#2);
+    \fill[abg] (0,0) rectangle (#1,-#2);
+    \fill[achrome] (0,0) rectangle (#1,-0.42);
+    \fill[afooter] (0,{-#2+0.3}) rectangle (#1,-#2);
+  \end{scope}
+  \draw[aborder,line width=0.4pt,rounded corners=3pt] (0,0) rectangle (#1,-#2);
+  \draw[aborder,line width=0.3pt] (0,-0.42) -- (#1,-0.42);
+  \fill[tlred] (0.25,-0.21) circle (0.055);
+  \fill[tlyellow] (0.42,-0.21) circle (0.055);
+  \fill[tlgreen] (0.59,-0.21) circle (0.055);
+  \node[font=\ttfamily\fontsize{6}{7}\selectfont,text=afg,anchor=west] at (0.8,-0.21) {[AUXIN]};
+  \node[uism] at ({#1/2},-0.21) {#3};
+}
+
+% \uifooter{height}{left text}
+\newcommand{\uifooter}[2]{%
+  \node[font=\ttfamily\uiT,text=amuted,anchor=west] at (0.25,{-#1+0.15}) {#2};
+}
+
+% \labsidebar{height}{active section index}
+\newcommand{\labsidebar}[2]{%
+  \fill[achrome] (0,-0.42) rectangle (3.4,{-#1+0.3});
+  \draw[aborder,line width=0.3pt] (3.4,-0.42) -- (3.4,{-#1+0.3});
+  \node[uicap,anchor=west] at (0.3,-0.72) {L A B};
+  \fill[aactive,rounded corners=1.5pt] (0.2,-0.9) rectangle (3.2,-1.22);
+  \draw[aborder,line width=0.3pt,rounded corners=1.5pt] (0.2,-0.9) rectangle (3.2,-1.22);
+  \fill[aok] (0.38,-1.06) circle (0.045);
+  \node[ui,anchor=west] at (0.52,-1.06) {scRNA batch correction};
+  \fill[awarn] (0.38,-1.42) circle (0.045);
+  \node[ui,anchor=west,text=amuted] at (0.52,-1.42) {TF motif enrichment};
+  \fill[afaint] (0.38,-1.76) circle (0.045);
+  \node[ui,anchor=west,text=amuted] at (0.52,-1.76) {Thesis ch.\,3 -- GRN inference};
+  \node[uism,anchor=west] at (0.32,-2.1) {\faPlus\ \ New project};
+  \node[uicap,anchor=west] at (0.3,-2.55) {P R O J E C T};
+  \foreach \ico/\lab/\cnt [count=\i] in {%
+      \faHome/Overview/, \faCalendarDay/Today/, \faHistory/Log archive/412,
+      \faBook/Resources/23, \faTerminal/Runs/41, \faImage/Figures/17,
+      \faQuestionCircle/Questions/3, \faBalanceScale/Decisions/9,
+      \faProjectDiagram/Canvases/2, \faClipboardList/Cheatsheet/} {
+    \pgfmathsetmacro{\yy}{-2.9-0.36*(\i-1)}
+    \ifnum\i=#2
+      \fill[aactive,rounded corners=1.5pt] (0.2,{\yy+0.15}) rectangle (3.2,{\yy-0.15});
+    \fi
+    \node[ui,anchor=west] at (0.32,\yy) {\makebox[0.32cm][c]{\uiS\ico}\,\lab};
+    \node[uism,anchor=east] at (3.05,\yy) {\cnt};
+  }
+}
+
+% scatter "UMAP" thumbnail, points coloured by donor: \umapthumb{x}{y}{w}{h}{seed}
+\newcommand{\umapthumb}[5]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \fill[white,rounded corners=1pt] (0,0) rectangle (#3,-#4);
+    \pgfmathsetseed{#5}
+    \foreach \cx/\cy in {0.28/0.32, 0.66/0.28, 0.42/0.72, 0.78/0.68, 0.2/0.62} {
+      \foreach \k in {1,...,34} {
+        \pgfmathsetmacro{\px}{(\cx+0.07*(rand+rand))*#3}
+        \pgfmathsetmacro{\py}{-(\cy+0.07*(rand+rand))*#4}
+        \pgfmathrandominteger{\d}{1}{3}
+        \fill[p\d,opacity=0.85] (\px,\py) circle (0.024);
+      }
+    }
+  \end{scope}
+}
+
+% bar chart thumbnail: \barthumb{x}{y}{w}{h}
+\newcommand{\barthumb}[4]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \fill[white,rounded corners=1pt] (0,0) rectangle (#3,-#4);
+    \draw[gray!60,line width=0.3pt] ({0.1*#3},{-0.88*#4}) -- ({0.92*#3},{-0.88*#4});
+    \foreach \v/\c [count=\j] in {0.42/p1, 0.66/p2, 0.71/p3, 0.55/p4} {
+      \fill[\c] ({(0.06+0.2*\j)*#3},{-0.88*#4}) rectangle ({(0.2+0.2*\j)*#3},{-(0.88-\v)*#4});
+    }
+  \end{scope}
+}
+
+% heatmap thumbnail: \heatthumb{x}{y}{w}{h}{seed}
+\newcommand{\heatthumb}[5]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \fill[white,rounded corners=1pt] (0,0) rectangle (#3,-#4);
+    \pgfmathsetseed{#5}
+    \foreach \r in {0,...,6} {
+      \foreach \c in {0,...,9} {
+        \pgfmathrandominteger{\v}{5}{95}
+        \fill[p1!\v!white] ({(0.06+0.088*\c)*#3},{-(0.08+0.12*\r)*#4})
+          rectangle ++({0.085*#3},{-0.115*#4});
+      }
+    }
+  \end{scope}
+}

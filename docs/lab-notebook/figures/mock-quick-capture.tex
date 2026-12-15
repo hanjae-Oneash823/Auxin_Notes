@@ -1,0 +1,20 @@
+% Mockup: global quick-capture popup (works from any app).
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[fill=achrome,draw=aborder,line width=0.4pt,rounded corners=3pt,anchor=north west,
+    minimum width=9.4cm,minimum height=3.05cm] at (0,0) {};
+  \node[ui,anchor=west] at (0.25,-0.32) {\faBolt\ \ Quick log};
+  \node[uichip,anchor=east] at (9.15,-0.32) {\texttt{Opt+Space} from anywhere};
+  \node[uicard,anchor=north west,minimum width=8.9cm,minimum height=0.95cm,draw=amuted] at (0.25,-0.6) {};
+  \node[ui,anchor=north west,text width=8.6cm,align=left] at (0.4,-0.72)
+    {harmony looked over-corrected again on panc, try theta=1 tomorrow\textcolor{afg}{|}};
+  \node[uism,anchor=north west] at (0.4,-1.18) {detected: \textcolor{awarn}{``tomorrow''} \faArrowRight\ also add as todo on Tue 3 Nov};
+  \node[kind=kmemo,anchor=west] (k1) at (0.25,-1.85) {memo};
+  \node[uichip,right=3pt of k1] (k2) {todo};
+  \node[uichip,right=3pt of k2] (k3) {result};
+  \node[uichip,right=3pt of k3] (k4) {question};
+  \node[uichip,right=3pt of k4] (k5) {decision};
+  \node[uichip,anchor=east] at (9.15,-1.85) {scRNA batch correction \faChevronDown};
+  \draw[aborder,line width=0.3pt] (0.25,-2.2) -- (9.15,-2.2);
+  \node[uism,anchor=west] at (0.25,-2.5)
+    {\texttt{Enter} save to today \sep \texttt{Tab} cycle kind \sep \texttt{Cmd+V} image becomes a figure \sep \texttt{Esc} cancel};
+\end{tikzpicture}

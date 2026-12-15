@@ -1,0 +1,18 @@
+% Mockup: smart paste. Left = what you paste, right = what the library stores.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \inp/\icon/\title/\sub/\chips/\yy in {
+      {10.1038/s41592-019-0619-0}/{\faFile*[regular]}/{Korsunsky et al. 2019 \sep Nature Methods}/{Fast, sensitive and accurate integration of single-cell data with Harmony}/{paper \sep to read \sep cite: korsunsky2019harmony \sep PDF: fetch?}/0,
+      {github.com/scverse/scvi-tools}/{\faGithub}/{scverse/scvi-tools}/{Probabilistic models for single-cell omics}/{repo \sep versions you used: 1.2.0}/-1.35,
+      {GSE96583}/{\faDatabase}/{GEO GSE96583}/{Multiplexed droplet scRNA-seq of PBMCs (Kang et al.)}/{dataset \sep human \sep scRNA-seq \sep local copy: /scratch/hk/kang/}/-2.7,
+      {/scratch/hk/pbmc\_panc/raw.h5ad}/{\faFile[regular]}/{raw.h5ad}/{on lab-server \sep 4.1 GB (noted by you)}/{data file \sep linked by path, not copied}/-4.05} {
+    \node[font=\ttfamily\small,text=ink,anchor=east,fill=paper,draw=rulec,rounded corners=2pt,inner sep=4pt]
+      (in) at (5.2,{\yy-0.55}) {\inp};
+    \draw[arr] (5.4,{\yy-0.55}) -- (6.6,{\yy-0.55});
+    \node[uicard,anchor=north west,minimum width=9.6cm,minimum height=1.1cm,fill=acard] at (6.75,\yy) {};
+    \node[ui,anchor=north west] at (6.95,{\yy-0.15}) {\textcolor{alink}{\icon}\ \ \textbf{\title}};
+    \node[uism,anchor=north west,text=afg] at (6.95,{\yy-0.47}) {\sub};
+    \node[uism,anchor=north west] at (6.95,{\yy-0.77}) {\chips};
+  }
+  \node[lbl,anchor=south] at (3.4,0.15) {you paste into the log or library};
+  \node[lbl,anchor=south] at (11.55,0.15) {Auxin creates or links a resource};
+\end{tikzpicture}

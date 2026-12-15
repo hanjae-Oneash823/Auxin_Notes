@@ -1,0 +1,41 @@
+% Concept model. Solid = contains, dashed = references.
+\begin{tikzpicture}[x=1cm,y=1cm,
+    ent/.style={box,minimum width=2.3cm,minimum height=0.8cm,font=\sffamily\footnotesize},
+    sub/.style={pbox,font=\sffamily\scriptsize,inner sep=2.5pt,minimum width=1.25cm}]
+  \node[abox,ent,font=\sffamily\footnotesize\bfseries] (proj) at (0,0) {Project};
+  \node[ent] (day) at (0,-1.8) {Day log\\[-2pt]{\scriptsize\code{log/2026-11-02.md}}};
+  \node[ent] (entry) at (0,-3.7) {Entry\\[-2pt]{\scriptsize time + kind + text}};
+  \node[ent] (todo) at (-3.4,-1.8) {Todo\\[-2pt]{\scriptsize carries over}};
+  \node[ent] (canvas) at (3.6,-1.8) {Canvas\\[-2pt]{\scriptsize pipeline, ideas}};
+  \node[ent] (cheat) at (-3.4,0) {Cheatsheet\\[-2pt]{\scriptsize paths, envs, cmds}};
+  \node[ent] (res) at (6.6,-3.7) {Resource\\[-2pt]{\scriptsize global library}};
+  \node[ent] (fig) at (3.6,-5.9) {Figure\\[-2pt]{\scriptsize file + caption}};
+
+  % kinds of entry
+  \foreach \k/\c/\x in {memo/kmemo/-4.6, run/krun/-3.25, result/kresult/-1.9, decision/kdecision/-0.55,
+                        question/kq/0.8, {dead end}/kdead/2.15} {
+    \node[sub,fill=\c!35,draw=\c] at (\x,-5.6) {\k};
+  }
+  \draw[line width=0.5pt,draw=inkmuted] (entry.south) -- (0,-4.9) -| (-4.6,-5.32);
+  \draw[line width=0.5pt,draw=inkmuted] (0,-4.9) -| (2.15,-5.32);
+  \foreach \x in {-3.25,-1.9,-0.55,0.8} { \draw[line width=0.5pt,draw=inkmuted] (\x,-4.9) -- (\x,-5.32); }
+  \node[lbl,fill=white] at (-2.6,-4.9) {is one of};
+
+  % resource types
+  \foreach \t [count=\i] in {paper,dataset,repo,tool,link,file} {
+    \pgfmathsetmacro{\yy}{-2.65-0.36*(\i-1)}
+    \node[sub,anchor=west] (rt\i) at (8.35,\yy) {\t};
+  }
+  \draw[line width=0.5pt,draw=inkmuted] (res.east) -- (8.35,-3.7);
+
+  \draw[arr] (proj) -- node[lbl,right] {1\,:\,n} (day);
+  \draw[arr] (day) -- node[lbl,right] {1\,:\,n} (entry);
+  \draw[arr] (day) -- (todo);
+  \draw[arr] (proj) -- (cheat);
+  \draw[arr] (proj) -| (canvas);
+  \draw[darr] (entry) -- node[lbl,above] {cites, uses} (res);
+  \draw[darr] (-3.25,-5.85) |- node[lbl,pos=0.75,below] {produced} (fig);
+  \draw[darr] (canvas) -- node[lbl,sloped,above] {cards point at} (res);
+  \draw[darr] (canvas.south west) -- (entry.north east);
+  \draw[darr] (fig.north) -- node[lbl,sloped,above] {shown in} (entry.south east);
+\end{tikzpicture}

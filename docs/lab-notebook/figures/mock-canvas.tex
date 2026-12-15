@@ -1,0 +1,68 @@
+% Mockup: pipeline canvas built on the existing canvas boards, with lab card types.
+\begin{tikzpicture}[x=1cm,y=1cm,
+    cv/.style={uicard,minimum height=0.95cm,text width=2.55cm,align=left,inner sep=4pt,
+      font=\sffamily\uiS,text=afg},
+    labdata/.style={cv,draw=atag!70},
+    stp/.style={cv},
+    labout/.style={cv,draw=alink!70},
+    labdead/.style={cv,fill=abg,draw=abroken,dashed,text=amuted},
+    labdec/.style={cv,draw=kdecision},
+    ca/.style={-{Stealth[length=3pt]},draw=amuted,line width=0.5pt},
+    cl/.style={font=\ttfamily\uiT,text=amuted,fill=abg,inner sep=1pt}]
+  \uiwindow{16.4}{9.0}{Lab / scRNA batch correction / Canvas: pipeline}
+  % dot grid
+  \foreach \x in {0.4,0.8,...,16.0} { \foreach \y in {-0.8,-1.2,...,-8.4} { \fill[aborder] (\x,\y) circle (0.012); } }
+
+  % toolbar
+  \node[fill=achrome,draw=aborder,line width=0.3pt,rounded corners=2pt,anchor=north,
+    minimum width=10.6cm,minimum height=0.48cm] at (8.2,-0.6) {};
+  \node[uism,text=afg] at (8.2,-0.84)
+    {\faPlus\ Data \quad \faPlus\ Step \quad \faPlus\ Output \quad \faPlus\ Note \quad
+     \textcolor{aborder}{|} \quad \faLink\ Link entry/resource \quad \textcolor{aborder}{|} \quad
+     \faFileImport\ Import Snakemake/Nextflow DAG \quad \faMagic\ Layout};
+
+  % nodes
+  \node[labdata] (d1) at (1.9,-2.0) {\textcolor{atag}{\faDatabase}\ \textbf{GSE96583}\\Kang PBMC, 8 donors};
+  \node[labdata] (d2) at (1.9,-3.5) {\textcolor{atag}{\faDatabase}\ \textbf{Pancreas atlas}\\lab internal, 14 donors};
+  \node[stp] (qc) at (5.1,-2.75) {\textbf{QC + filtering}\\scanpy 1.10 \sep \textcolor{aok}{\faCircle}\ run 28 Oct};
+  \node[stp] (hvg) at (5.1,-4.35) {\textbf{Normalise + HVG}\\2000 genes \sep \textcolor{aok}{\faCircle}\ run 28 Oct};
+  \node[labdec] (bk) at (5.1,-6.1) {\textcolor{kdecision}{\faBalanceScale}\ \textbf{batch key = donor}\\decision, 2 Nov};
+
+  \node[stp] (h) at (8.75,-2.4) {\textbf{Harmony}\\theta 1 \sep \textcolor{aok}{\faCircle}\ 2 Nov};
+  \node[stp] (s) at (8.75,-3.75) {\textbf{scVI}\\n\_latent 30 \sep \textcolor{aok}{\faCircle}\ 2 Nov};
+  \node[stp] (b) at (8.75,-5.1) {\textbf{BBKNN}\\200k subsample \sep \textcolor{awarn}{\faCircle}\ queued};
+  \node[labdead] (bf) at (8.75,-6.75) {\textcolor{abroken}{\faBan}\ \textbf{BBKNN, full 1.2M}\\dead end: OOM at 64 GB};
+
+  \node[stp] (bm) at (12.15,-3.75) {\textbf{scIB benchmark}\\iLISI, cLISI, ASW, kBET};
+  \node[labout] (f2) at (14.6,-2.4) {\textcolor{alink}{\faImage}\ \textbf{Fig 2}\\UMAP panels};
+  \node[labout] (t1) at (14.6,-5.1) {\textcolor{alink}{\faTable}\ \textbf{Table S1}\\metrics per method};
+
+  % group frame around methods
+  {
+    \node[draw=amuted,dashed,line width=0.4pt,rounded corners=3pt,fit=(h)(b),inner sep=6pt,
+      label={[uicap,anchor=south west,inner sep=2pt]north west:I N T E G R A T I O N}] (grp) {};
+  }
+
+  \draw[ca] (d1.east) -- (qc.west);
+  \draw[ca] (d2.east) -- (qc.west);
+  \draw[ca] (qc) -- node[cl,right] {h5ad} (hvg);
+  \draw[ca] (hvg.east) -- (grp.west |- hvg.east);
+  \draw[ca,dashed,draw=kdecision] (bk.east) -| ($(grp.west)+(-0.25,0)$) -- (grp.west);
+  \draw[ca,dashed,draw=abroken] (b) -- (bf);
+  \draw[ca] (h.east) -- (bm.west);
+  \draw[ca] (s.east) -- node[cl,above] {latent} (bm.west);
+  \draw[ca] (b.east) -- (bm.west);
+  \draw[ca] (bm.east) -- (f2.west);
+  \draw[ca] (bm.east) -- (t1.west);
+
+  \callout{3.25,-1.45}{1}
+  \callout{10.15,-6.2}{2}
+  \callout{6.5,-5.6}{3}
+  \callout{2.7,-0.84}{4}
+
+  % minimap (existing feature)
+  \node[fill=achrome,draw=aborder,line width=0.3pt,rounded corners=1.5pt,anchor=south east,
+    minimum width=2.0cm,minimum height=1.2cm] (mm) at (16.1,-8.55) {};
+  \fill[amuted,opacity=0.15] ($(mm.south west)+(0.25,0.2)$) rectangle ($(mm.north east)+(-0.4,-0.25)$);
+  \uifooter{9.0}{[canvas: pipeline.canvas] \ [11 cards, 4 linked entries, 6 linked resources]}
+\end{tikzpicture}

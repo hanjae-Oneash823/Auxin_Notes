@@ -1,0 +1,55 @@
+% Architecture: files are the source of truth; SQLite is a derived, rebuildable index.
+\begin{tikzpicture}[x=1cm,y=1cm,
+    col/.style={draw=rulec,fill=paper,rounded corners=3pt,inner sep=6pt},
+    item/.style={font=\ttfamily\scriptsize,anchor=west,inner sep=1pt,text=ink},
+    head/.style={font=\sffamily\small\bfseries,anchor=west,text=ink}]
+  % vault
+  \node[head] at (0,0) {Vault (plain files)};
+  \node[item] at (0,-0.5) {Lab/<project>/project.md};
+  \node[item] at (0,-0.85) {Lab/<project>/log/YYYY-MM-DD.md};
+  \node[item] at (0,-1.2) {Lab/<project>/*.canvas};
+  \node[item] at (0,-1.55) {Lab/<project>/attachments/};
+  \node[item] at (0,-1.9) {Lab/\_library/<type>/<slug>.md};
+  \node[item] at (0,-2.25) {Lab/\_library/pdfs/*.pdf};
+  \begin{scope}[on background layer]
+    \node[col,fit={(-0.1,0.25) (4.6,-2.45)}] (vault) {};
+  \end{scope}
+
+  % sync
+  \node[head] at (5.6,0) {Sync engine};
+  \node[font=\sffamily\scriptsize,anchor=west,text=inkmuted] at (5.6,-0.4) {existing: syncEngine.ts};
+  \node[item] at (5.6,-0.85) {+ parseLabDay()};
+  \node[item] at (5.6,-1.2) {+ parseRunBlock()};
+  \node[item] at (5.6,-1.55) {+ parseResourceBlock()};
+  \node[item] at (5.6,-1.9) {+ parseLabProject()};
+  \begin{scope}[on background layer]
+    \node[col,fit={(5.5,0.25) (8.55,-2.45)},fill=accent!6,draw=accent!60] (sync) {};
+  \end{scope}
+
+  % sqlite
+  \node[head] at (9.45,0) {SQLite index};
+  \node[font=\sffamily\scriptsize,anchor=west,text=inkmuted] at (9.45,-0.4) {derived, rebuildable};
+  \foreach \t [count=\i] in {lab\_projects,lab\_entries,lab\_runs,lab\_resources,lab\_todos,links (existing)} {
+    \pgfmathsetmacro{\yy}{-0.5-0.33*\i}
+    \node[item] at (9.45,\yy) {\t};
+  }
+  \begin{scope}[on background layer]
+    \node[col,fit={(9.35,0.25) (12.1,-2.45)}] (db) {};
+  \end{scope}
+
+  % ui
+  \node[box,minimum width=12.4cm,minimum height=0.8cm,anchor=north west,font=\sffamily\small]
+    (ui) at (-0.25,-3.3) {React views: Project home \sep Day log \sep Library \sep Runs \sep Figures \sep Canvas \sep Digest};
+
+  % native
+  \node[pbox,anchor=north west,text width=12.1cm,align=left,font=\sffamily\scriptsize] (native) at (-0.25,-4.75)
+    {\textbf{One new Tauri command}\quad
+     \code{fetch\_metadata(id)}: opt-in DOI / accession / repo lookup for the library.
+     No watchers, shell hooks, git readers or SSH: runs and figures are entered by hand.};
+
+  \draw[arr] (vault) -- (sync);
+  \draw[arr] (sync) -- (db);
+  \draw[arr] (db.south) -- node[lbl,right] {read} (db.south |- ui.north);
+  \draw[arr,draw=accent] (ui.north -| vault.south) -- node[lbl,left,text=accent] {write markdown only} (vault.south);
+  \draw[arr] (native.north -| sync.south) -- node[lbl,right] {resource metadata} (sync.south |- ui.south);
+\end{tikzpicture}

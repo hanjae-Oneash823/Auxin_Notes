@@ -1,0 +1,106 @@
+% Mockup: the day log.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \uiwindow{16.4}{12.9}{Lab / scRNA batch correction / Today}
+  \labsidebar{12.9}{2}
+
+  % header
+  \node[uism,anchor=west] at (3.9,-0.95) {\faChevronLeft};
+  \node[uih,anchor=west] at (4.15,-0.95) {Mon 2 Nov 2026};
+  \node[uism,anchor=west] at (7.75,-0.95) {\faChevronRight};
+  \node[uichip,anchor=east] (h3) at (15.9,-0.95) {\faCalendar[regular]\ jump to date};
+  \node[uichip,left=3pt of h3,text=aok] (h2) {\faClock[regular]\ 3 h 40 m tracked};
+  \node[uichip,left=3pt of h2] (h1) {week 45 \sep day 49 of project};
+
+  % carry-over
+  \node[uidash,anchor=north west,minimum width=12.0cm,minimum height=1.32cm,draw=awarn!60] at (3.9,-1.35) {};
+  \node[uicap,anchor=north west] at (4.05,-1.47) {C A R R I E D \ \ O V E R \ \ F R O M \ \ F R I \ \ 3 0 \ \ O C T};
+  \node[ui,anchor=west] at (4.05,-1.92) {\textcolor{awarn}{\faArrowRight}\ \ Next (you wrote on Fri): rerun scVI with donor as the batch key};
+  \node[ui,anchor=west] at (4.05,-2.24) {\faSquare[regular]\ \ rerun Harmony with theta = 1};
+  \node[ui,anchor=west] at (4.05,-2.52) {\faSquare[regular]\ \ email Jun about pancreas donor metadata};
+  \node[uism,anchor=west,text=awarn] at (9.0,-2.52) {carried 3 days};
+  \node[btn,anchor=east] at (14.95,-2.52) {keep};
+  \node[btn,anchor=east] at (15.75,-2.52) {drop};
+  \callout{3.75,-1.35}{1}
+
+  % timeline spine
+  \draw[aborder,line width=0.5pt] (4.62,-2.95) -- (4.62,-11.5);
+
+  % entry macro-ish: time, kind chip, card
+  % 09:12 memo
+  \node[uimono,anchor=north east] at (4.5,-3.0) {09:12};
+  \fill[kmemo] (4.62,-3.08) circle (0.06);
+  \node[kind=kmemo,anchor=north west] at (4.85,-2.98) {memo};
+  \node[ui,anchor=north west,text width=10.8cm,align=left] at (4.85,-3.32)
+    {Harmony theta = 2 visibly over-corrects the pancreas acinar/ductal split. Try theta = 1 before ruling it out.
+     See \textcolor{alink}{[[Korsunsky 2019]]}.};
+
+  % 10:05 run
+  \node[uimono,anchor=north east] at (4.5,-4.0) {10:05};
+  \fill[krun] (4.62,-4.08) circle (0.06);
+  \node[kind=krun,anchor=north west] at (4.85,-3.98) {run};
+  \node[ui,anchor=north west] at (5.45,-3.99) {scvi\_nl30\_donor};
+  \node[uicard,anchor=north west,minimum width=11.0cm,minimum height=1.0cm] at (4.85,-4.3) {};
+  \node[font=\ttfamily\uiF,text=afg,anchor=north west,inner sep=0pt] at (5.0,-4.42)
+    {\$ python train\_scvi.py --n-latent 30 --batch-key donor --seed 0};
+  \node[uism,anchor=north east] at (15.7,-4.42) {\faCopy[regular]\ copy \ \ \faClone[regular]\ duplicate};
+  \node[uichip,anchor=north west] (r1) at (5.0,-4.8) {\faCodeBranch\ a1b9f3e};
+  \node[uichip,right=2pt of r1] (r2) {env scbatch};
+  \node[uichip,right=2pt of r2] (r3) {seed 0};
+  \node[uichip,right=2pt of r3,text=aok] (r4) {done};
+  \node[uichip,right=2pt of r4] (r5) {42 min};
+  \node[uichip,right=2pt of r5] (r6) {lab-server};
+  \node[uichip,right=2pt of r6,text=alink] (r7) {\faFolder[regular]\ results/scvi\_nl30\_donor/};
+  \callout{15.95,-4.3}{2}
+
+  % 11:30 result with figure
+  \node[uimono,anchor=north east] at (4.5,-5.55) {11:30};
+  \fill[kresult] (4.62,-5.63) circle (0.06);
+  \node[kind=kresult,anchor=north west] at (4.85,-5.53) {result};
+  \node[ui,anchor=north west,text width=7.6cm,align=left] at (4.85,-5.87)
+    {iLISI 0.74 with donor key (+0.03 vs sample key). cLISI unchanged at 0.97.
+     Rare beta-cell cluster still separate, so the over-integration worry looks unfounded at this resolution.};
+  \umapthumb{12.85}{-5.55}{2.95}{2.1}{4}
+  \draw[aborder,line width=0.3pt,rounded corners=1pt] (12.85,-5.55) rectangle (15.8,-7.65);
+  \node[uism,anchor=north west,text width=7.4cm,align=left] at (4.85,-6.9)
+    {\faImage[regular]\ \texttt{umap\_scvi\_nl30\_donor.png} \sep \textcolor{alink}{made by run 10:05}\\
+     caption: UMAP of scVI latent space, coloured by donor.};
+  \callout{15.95,-5.55}{3}
+
+  % 14:02 decision
+  \node[uimono,anchor=north east] at (4.5,-7.95) {14:02};
+  \fill[kdecision] (4.62,-8.03) circle (0.06);
+  \node[kind=kdecision,anchor=north west] at (4.85,-7.93) {decision};
+  \node[ui,anchor=north west,text width=10.8cm,align=left] at (4.85,-8.27)
+    {\textbf{Use donor, not sample, as the batch key for all methods.}};
+  \node[uism,anchor=north west,text width=10.8cm,align=left] at (4.85,-8.6)
+    {\textcolor{afg}{Why:} samples are nested within donors; donor key improves iLISI with no cLISI loss (11:30).
+     \textcolor{afg}{Affects:} \textcolor{alink}{[[Pipeline canvas]]}, \textcolor{alink}{[[Methods draft]]}.
+     \textcolor{afg}{Answers:} \textcolor{alink}{Q: donor or sample as batch key?}};
+  \callout{15.95,-7.93}{4}
+
+  % 15:20 dead end
+  \node[uimono,anchor=north east] at (4.5,-9.45) {15:20};
+  \fill[kdead] (4.62,-9.53) circle (0.06);
+  \node[kind=kdead,anchor=north west] at (4.85,-9.43) {dead end};
+  \node[ui,anchor=north west,text width=10.8cm,align=left] at (4.85,-9.77)
+    {BBKNN on the full 1.2M-cell object runs out of memory at 64 GB. Not pursuing at full scale;
+     subsample to 200k for the benchmark only.};
+
+  % 16:45 question
+  \node[uimono,anchor=north east] at (4.5,-10.55) {16:45};
+  \fill[kq] (4.62,-10.63) circle (0.06);
+  \node[kind=kq,anchor=north west] at (4.85,-10.53) {question};
+  \node[ui,anchor=north west] at (4.85,-10.87)
+    {Are the scIB defaults what the PI wants for the group recommendation?};
+  \node[uichip,anchor=north west,text=awarn] at (12.3,-10.83) {ask PI};
+
+  % composer
+  \node[uicard,anchor=north west,minimum width=12.0cm,minimum height=0.62cm,draw=amuted] at (3.9,-11.65) {};
+  \node[ui,anchor=west,text=amuted] at (4.05,-11.96) {\textcolor{afg}{\faAngleRight}\ \ log something\ldots\textcolor{afg}{|}};
+  \node[uism,anchor=east] at (15.75,-11.96)
+    {\texttt{/run} \texttt{/memo} \texttt{/result} \texttt{/decision} \texttt{/q} \texttt{/todo}
+     \quad \faClone[regular]\ duplicate last run \quad \faLevelDown*\ add};
+  \callout{3.75,-11.65}{5}
+
+  \uifooter{12.9}{[Lab/scrna-batch-correction/log/2026-11-02.md] \ [6 entries] \ [saved]}
+\end{tikzpicture}

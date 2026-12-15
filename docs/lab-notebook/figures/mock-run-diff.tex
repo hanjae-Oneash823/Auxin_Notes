@@ -1,0 +1,42 @@
+% Mockup: comparing two runs. Changed rows are lit; unchanged rows are dimmed.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[fill=achrome,draw=aborder,line width=0.4pt,rounded corners=3pt,anchor=north west,
+    minimum width=16.4cm,minimum height=6.15cm] at (0,0) {};
+  \node[ui,anchor=west] at (0.3,-0.35) {\faColumns\ \ \textbf{Compare runs}};
+  \node[uichip,anchor=east] at (15.1,-0.35) {\faSquare[regular]\ only differences};
+  \node[uism,anchor=east] at (16.1,-0.35) {\faTimes};
+  \draw[aborder,line width=0.3pt] (0,-0.62) -- (16.4,-0.62);
+
+  \node[uicap,anchor=west] at (0.3,-0.9) {F I E L D};
+  \node[ui,anchor=west] at (3.3,-0.9) {\textcolor{krun}{\faTerminal}\ harmony\_theta2 \textcolor{amuted}{\sep 28 Oct 15:10}};
+  \node[ui,anchor=west] at (9.7,-0.9) {\textcolor{krun}{\faTerminal}\ harmony\_theta1 \textcolor{amuted}{\sep 2 Nov 16:02}};
+  \draw[aborder,line width=0.3pt] (0.3,-1.12) -- (16.1,-1.12);
+
+  \foreach \f/\a/\b/\chg [count=\i] in {
+      command/{run\_harmony.py --theta 2 --npcs 50 --batch-key sample}/{run\_harmony.py --theta 1 --npcs 50 --batch-key donor}/1,
+      param: theta/2/1/1,
+      param: npcs/50/50/0,
+      param: batch\_key/sample/donor/1,
+      commit/{a1b9f3e}/{a1b9f3e \textcolor{awarn}{+ uncommitted changes}}/1,
+      environment/{scbatch}/{scbatch}/0,
+      seed/0/0/0,
+      input/{raw.h5ad}/{raw.h5ad}/0,
+      duration/{6 min 12 s}/{5 min 58 s}/0,
+      metric: iLISI/0.59/{0.66 \textcolor{aok}{(+0.07)}}/1,
+      metric: cLISI/0.97/0.98/1} {
+    \pgfmathsetmacro{\yy}{-1.38-0.43*(\i-1)}
+    \ifnum\chg=1
+      \fill[awarn,opacity=0.10] (0.25,{\yy+0.19}) rectangle (16.15,{\yy-0.19});
+      \fill[awarn] (0.25,{\yy+0.19}) rectangle (0.29,{\yy-0.19});
+      \node[uimono,anchor=west,text=afg] at (0.45,\yy) {\f};
+      \node[font=\ttfamily\uiS,text=afg,anchor=west,inner sep=0pt] at (3.3,\yy) {\a};
+      \node[font=\ttfamily\uiS,text=afg,anchor=west,inner sep=0pt] at (9.7,\yy) {\b};
+    \else
+      \node[uimono,anchor=west,text=afaint] at (0.45,\yy) {\f};
+      \node[font=\ttfamily\uiS,text=afaint,anchor=west,inner sep=0pt] at (3.3,\yy) {\a};
+      \node[font=\ttfamily\uiS,text=afaint,anchor=west,inner sep=0pt] at (9.7,\yy) {\b};
+    \fi
+  }
+  \callout{16.25,-3.1}{1}
+  \callout{16.25,-5.68}{2}
+\end{tikzpicture}

@@ -1,0 +1,35 @@
+% Daily working loop of a computational researcher, and what each step leaves behind.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \def\R{2.75}
+  \node[abox,minimum width=2.6cm,minimum height=1.1cm,font=\sffamily\small\bfseries] (nb) at (0,0)
+    {Lab notebook\\[-1pt]{\mdseries\scriptsize what happened, and why}};
+
+  \foreach \a/\name/\txt in {
+      90/s1/{Check overnight\\jobs and logs},
+      30/s2/{Look at results\\and figures},
+      -30/s3/{Decide the\\next step},
+      -90/s4/{Edit code,\\launch runs},
+      -150/s5/{Read papers,\\docs, forums},
+      150/s6/{Message lab,\\update PI}} {
+    \node[box,minimum width=2.5cm,minimum height=0.95cm,font=\sffamily\footnotesize] (\name) at (\a:\R) {\txt};
+  }
+  \foreach \x/\y in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6,s6/s1} {
+    \draw[arr] (\x) to[bend left=18] (\y);
+  }
+  \foreach \name in {s1,s2,s3,s4,s5,s6} {
+    \draw[darr,draw=accent!70] (\name) -- (nb);
+  }
+  \node[lbl,align=left,anchor=west] at (4.4,1.4) {\textbf{Where it ends up today}};
+  \node[lbl,align=left,anchor=north west,text width=4.6cm] at (4.4,1.15) {%
+    \textcolor{lossc}{\faTimes}\ shell history (overwritten)\\
+    \textcolor{lossc}{\faTimes}\ \code{results/final\_v2\_fixed/}\\
+    \textcolor{lossc}{\faTimes}\ Slack DMs with the PI\\
+    \textcolor{lossc}{\faTimes}\ 40 browser tabs, \code{\textasciitilde/Downloads}\\
+    \textcolor{lossc}{\faTimes}\ Jupyter cells re-run out of order\\
+    \textcolor{lossc}{\faTimes}\ memory};
+  \node[lbl,align=left,anchor=west] at (4.4,-1.05) {\textbf{Where it should end up}};
+  \node[lbl,align=left,anchor=north west,text width=4.6cm] at (4.4,-1.3) {%
+    \textcolor{accent}{\faCheck}\ one dated, searchable log per project,\\
+    \hphantom{\faCheck}\ with each item linked to the code,\\
+    \hphantom{\faCheck}\ data and papers behind it};
+\end{tikzpicture}

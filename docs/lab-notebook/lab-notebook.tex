@@ -1,0 +1,842 @@
+\documentclass[10pt]{article}
+\input{ui}
+\usepackage{xltabular}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title
+\thispagestyle{empty}
+\vspace*{1.2cm}
+{\sffamily\color{accent}\small\bfseries AUXIN \textperiodcentered{} FEATURE PROPOSAL}\par
+\vspace{0.3cm}
+{\sffamily\bfseries\fontsize{30}{34}\selectfont Lab Notebook}\par
+\vspace{0.25cm}
+{\sffamily\Large\color{inkmuted} A quiet research notebook for computational biology}\par
+\vspace{0.5cm}
+{\sffamily\small Hanjae Kim \sep drafted with Claude \sep 2 November 2026 \sep v0.1, for discussion}\par
+\vspace{0.8cm}
+
+\begin{note}
+\textbf{In one paragraph.} The Lab Notebook gives each research project a dated log of what you did and why.
+Each entry is a memo, a run, a result, a decision, a question or a dead end.
+Around the log sit a resource library (papers, datasets, repos, tools, files), project figures, a pipeline canvas,
+and generated digests for lab meetings.
+Runs and figures are entered by hand through short forms. The app handles the tedious parts: duplicating the last run, reading parameters from a pasted command, and remembering hosts, folders and environments.
+Everything is plain markdown in your vault. The database stays a rebuildable index, as it is in Auxin today.
+The interface reuses Auxin's existing cards, chips and canvas.
+Nothing is gamified, and nothing depends on AI.
+\end{note}
+
+\vspace{0.4cm}
+{\small\setcounter{tocdepth}{1}\tableofcontents}
+
+\clearpage
+% ================================================================== 1
+\section{Summary}
+
+\textbf{The problem.} In a dry lab, the work happens in a terminal, an editor, a cluster queue, a PDF reader and a chat window.
+None of those keep a record.
+Three weeks later you can't say which command made Figure~2, why you chose a parameter, or that you already tried an approach and it ran out of memory.
+Wet-lab notebooks solve this for the bench. Most computational researchers keep nothing, or keep a text file they stop updating within a month.
+
+\textbf{The bet.} A notebook only works if writing in it is cheaper than not writing in it. So this proposal is built on five ideas:
+
+\begin{enumerate}
+  \item \textbf{The day log is the backbone.} Everything else is a view over what you logged: the library, questions, decisions, figures and digests.
+        You never file things in two places.
+  \item \textbf{Capture costs under five seconds.} A global quick-log key, slash commands and smart paste.
+  \item \textbf{Runs are typed, but cheaply.} You enter runs yourself in a short form where only the command is required.
+        Duplicate-last-run, parameters read from the pasted command, and remembered values keep it to a few seconds.
+        Nothing watches your terminal, your server or your folders.
+  \item \textbf{Plain files, rebuildable index.} The notebook is markdown in the vault.
+        This matches a rule Auxin already follows: its first migration describes the database as
+        ``a pure derived cache of the vault's markdown files''.
+  \item \textbf{Quiet by default.} Same tokens and components as the rest of Auxin. There are no streaks or badges and no AI requirement.
+        Most of the value comes from many small conveniences rather than one big feature.
+\end{enumerate}
+
+\textbf{In scope:} project home, day log, quick capture, entry kinds, resource library, smart paste, paper reading, run records and diffs,
+figures, pipeline canvas, questions, decisions and dead ends, cheatsheet, open-run tracking, digests and exports.
+
+\textbf{Out of scope:} wet-lab protocols and inventory, e-signatures and regulatory compliance, multi-user sync, running or orchestrating jobs,
+and any automatic capture of commands, jobs or figures.
+The notebook \emph{records} work. It does not schedule it.
+
+% ================================================================== 2
+\section{How computational researchers actually work}
+
+The design starts from the work, not from a feature list.
+This section pulls together published guidance on computational lab notebooks~\cite{noble,sandve,schnell,wilson} and the day-to-day pattern of a dry-lab PhD.
+It is worth checking against your own week before building (see Section~\ref{sec:decisions}).
+
+\subsection{The daily loop}
+
+\begin{figure}[h]
+  \centering
+  \input{figures/daily-loop}
+  \caption{The daily loop. Every step produces something worth keeping. Today most of it ends up somewhere that forgets.}
+  \label{fig:loop}
+\end{figure}
+
+Dry-lab work doesn't follow ``do the experiment, write down the result''. It is a tight loop with \textbf{asynchronous results}.
+Jobs run overnight or for hours on a cluster, so a typical morning starts with \emph{rebuilding context}.
+What was I running? Why? What did I expect? Did it finish?
+Then comes a burst of looking at outputs, deciding, editing code, launching the next run and reading while it runs.
+Context switching is the main cost. Several projects, a thesis chapter and lab duties compete for the same day.
+
+Three things about this loop shape the design:
+\begin{itemize}
+  \item \textbf{The decision is the valuable part, and the part most often lost.} The command can sometimes be dug out of shell history. The \emph{reason} for it cannot.
+  \item \textbf{Failures are information.} Noble recommends recording failed attempts as well as successful ones~\cite{noble}.
+        In practice nobody writes down the run that went out of memory, and six months later someone tries it again.
+  \item \textbf{Capture must happen inside the loop, not after it.} An end-of-day write-up gets skipped on exactly the days that matter, the busy ones.
+\end{itemize}
+
+\subsection{The weekly and term rhythm}
+
+On top of the daily loop sit recurring outputs. Each one is a \emph{summary} of the log:
+\begin{itemize}
+  \item \textbf{Group meeting (weekly):} what I did, the key result as a figure, decisions, blockers, next steps.
+        Usually rebuilt from memory the night before.
+  \item \textbf{1:1 with the PI:} questions saved up during the week, and decisions that need sign-off.
+  \item \textbf{Journal club and reading:} papers, notes, and how they bear on current work.
+  \item \textbf{Committee meetings, thesis chapters, papers:} methods sections with exact tool versions and parameters, figure legends,
+        and later the reviewer responses.
+\end{itemize}
+
+\subsection{The project lifecycle, and what gets lost}
+
+\begin{figure}[h]
+  \centering
+  \input{figures/lifecycle}
+  \caption{A project's lifecycle. The most expensive question comes at the end and points back to the middle.}
+\end{figure}
+
+\begin{table}[h]
+\small\sffamily
+\begin{tabularx}{\textwidth}{@{}l X X X@{}}
+\toprule
+\textbf{Phase} & \textbf{Produces} & \textbf{Typically lost} & \textbf{Caught by} \\
+\midrule
+Question   & goal, hypotheses            & why the scope changed            & project overview, decisions \\
+Literature & papers, notes, quotes       & which paper said what            & library, reading view, highlights \\
+Data       & accessions, downloads       & data version, genome build, path & dataset resources, cheatsheet \\
+Explore    & notebooks, quick plots      & which filtering made which plot  & figures linked to their run \\
+Experiment & runs, sweeps                & exact command, seed, commit, env & run records, run diff \\
+Analyse    & metrics, figures, tables    & the source run of the final figure & figure $\rightarrow$ run links \\
+Write      & methods, legends            & tool versions, parameters        & methods draft, BibTeX export \\
+Revise     & reviewer responses          & all of the above, months later   & search across log and runs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{What the reproducibility literature asks for}
+
+Sandve et al.'s ten rules~\cite{sandve} are a good checklist because each one maps to a concrete feature.
+Rules that a notebook cannot fully satisfy are marked as such.
+
+\begin{table}[h]
+\small\sffamily
+\begin{tabularx}{\textwidth}{@{}r X X@{}}
+\toprule
+ & \textbf{Rule (Sandve et al. 2013)} & \textbf{How the notebook supports it} \\
+\midrule
+1  & For every result, keep track of how it was produced & run records, figure provenance, ``made by'' links \\
+2  & Avoid manual data manipulation steps     & manual steps are logged explicitly; marked on the pipeline canvas \\
+3  & Archive exact versions of all external programs & environment field per run; versions kept on tool resources \\
+4  & Version-control all custom scripts       & commit field per run, with an ``uncommitted changes'' tick box \\
+5  & Record all intermediate results          & outputs field: where results live (the notebook points to data; it doesn't store it) \\
+6  & Note random seeds                        & seed read from \code{--seed} in the pasted command; quiet hint when missing \\
+7  & Store raw data behind plots              & figures can record their source table and the run that made them \\
+8  & Hierarchical output, increasing detail   & digest $\rightarrow$ day log $\rightarrow$ run card $\rightarrow$ files \\
+9  & Connect textual statements to results    & every digest and methods line links back to its entry or run \\
+10 & Provide public access to scripts, runs, results & exports: methods draft, run table, BibTeX (publishing itself is out of scope) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Success criteria: questions it must answer in under 30 seconds}
+\label{sec:criteria}
+
+\begin{enumerate}[label=\textbf{Q\arabic*}]
+  \item What did I do on 14 October?
+  \item Which exact command, commit and environment produced Figure~2?
+  \item Why did we choose donor as the batch key, and what convinced us?
+  \item Have I already tried this? (What failed, and why?)
+  \item Which version of scanpy, and which reference genome, did this analysis use?
+  \item Where is my note on paper Y, and which decisions cite it?
+  \item What should I tell my PI on Thursday?
+  \item Where is the data, and has it changed since I used it?
+\end{enumerate}
+
+Every feature below should make at least one of these faster. If one doesn't, it's a candidate for cutting.
+
+% ================================================================== 3
+\section{Design principles}
+
+\begin{description}[style=nextline,leftmargin=0pt,itemsep=0.35em,font=\sffamily\bfseries]
+  \item[Chronology first, structure second.] You write into today. Structure (library, questions, decisions) is pulled out of what you wrote, not filed separately.
+  \item[Five-second capture.] If logging is slower than not logging, the notebook dies within a week. Every capture path is measured against this.
+  \item[You enter everything; the app makes it quick.] Nothing watches your terminal, server or folders.
+        Forms are short, pre-filled from your last run, and every field except the command is optional. Decisions prompt for ``why?''.
+  \item[Plain markdown, rebuildable index.] Files can be read without Auxin, searched with \code{grep}, put under git, and opened in another editor.
+        Deleting the database loses nothing.
+  \item[Link, don't copy.] Large data is referenced by host and path. Small figures are copied in, because results folders get overwritten.
+  \item[Never block.] Warnings (missing seed, a run still marked running) are hints. They are never modal dialogs.
+        Metadata lookups are optional and work offline.
+  \item[Quiet interface.] Existing tokens (\code{--color-*}, \code{--accent-*}), cards and chips. Entry kinds get a small colour tag and nothing more.
+        No streaks or confetti.
+  \item[Keyboard-first, mouse-friendly.] Everything has a key binding. Nothing \emph{requires} one.
+\end{description}
+
+% ================================================================== 4
+\section{Concepts}
+
+\begin{figure}[h]
+  \centering
+  \input{figures/entities}
+  \caption{Concept model. Solid arrows mean ``contains''; dashed arrows mean ``references''. Resources are global, so one paper or dataset can serve many projects.}
+\end{figure}
+
+\begin{table}[h]
+\small\sffamily
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Entry kind} & \textbf{Shortcut} & \textbf{Use for} \\
+\midrule
+\textcolor{kmemo!60!black}{\faCircle}\ memo       & default, \code{/memo} & observations, thoughts, anything unclassified \\
+\textcolor{krun!80!black}{\faCircle}\ run         & \code{/run}, \code{Cmd+Shift+N} & a command you ran, with whatever details you choose to enter \\
+\textcolor{kresult!70!black}{\faCircle}\ result   & \code{/result}  & what an analysis showed; usually carries a figure or a number \\
+\textcolor{kdecision!80!black}{\faCircle}\ decision & \code{/decision} & a choice, with \emph{why}, \emph{affects}, and optionally \emph{answers} and \emph{supersedes} \\
+\textcolor{kq!80!black}{\faCircle}\ question      & \code{/q}       & an open question; marked answered by linking a later entry; can be tagged \emph{ask PI} \\
+\textcolor{kdead!90!black}{\faCircle}\ dead end   & \code{/dead}    & something tried that failed, and why, so nobody repeats it \\
+\faSquare[regular]\ todo                          & \code{/todo}, \code{- [ ]} & a task; carries over to the next log day until done or dropped \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A \textbf{project} is a folder under \code{Lab/} with a \code{project.md} overview. A \textbf{day log} is one markdown file per date, created on the first entry.
+A \textbf{resource} is a markdown file in the shared library, with a small metadata block and room for your own notes.
+A \textbf{canvas} is an existing Auxin board with a few extra card types.
+
+% ================================================================== 5
+\section{Features}
+
+\subsection{A day with the notebook}
+
+Before the screens, here is a normal Monday as a story. Each step uses one of the features below.
+
+\begin{itemize}
+  \item \textbf{08:55} You open Auxin. The project home shows \emph{where you left off} on Friday, and the ``next'' line you wrote before leaving. Under \emph{Open runs}, last night's scVI job is still marked running; you check the server and mark it done.
+  \item \textbf{09:12} While looking at the results you press \code{Opt+Space} and type a one-line memo. Two seconds.
+  \item \textbf{10:05} You start a run on the lab server. In Auxin, \code{Cmd+Shift+N} opens the run form pre-filled from your last run. You paste the new command, check the parameters it read, and save. About fifteen seconds.
+  \item \textbf{11:30} You download the run's UMAP, drop it into a \emph{result} entry, pick the 10:05 run as its source, and add a caption.
+  \item \textbf{14:02} You record a \emph{decision}. The app asks for the reason and links it to the question it answers.
+  \item \textbf{15:20} BBKNN runs out of memory. You log a \emph{dead end}, which takes ten seconds and saves someone a day later.
+  \item \textbf{16:45} A question for the PI gets the \emph{ask PI} tag. It will appear in Thursday's digest without you doing anything.
+  \item \textbf{18:40} On quit, one optional prompt: ``What's next?'' Tomorrow's log starts with your answer.
+\end{itemize}
+
+% ------------------------------------------------------------------ 5.2
+\subsection{Project home}
+
+\begin{figure}[h]
+  \centering
+  \input{figures/mock-project-home}
+  \caption{Project home. The left rail lists projects and their sections. The main area answers ``where was I?'' first.}
+  \label{fig:home}
+\end{figure}
+
+\begin{itemize}
+  \item \co{1} \textbf{Where you left off.} The last session's final entry, plus the \emph{next} line from the end-of-day prompt. One key opens today's log.
+        This targets the first ten minutes of every morning.
+  \item \co{2} \textbf{Cheatsheet.} Per-project facts you look up over and over: scratch paths, environment name, submit command, reference build. Each has a copy button.
+        It lives as a fenced block in \code{project.md}, so it is still just text.
+  \item \co{3} \textbf{Open questions}, with \emph{answered} and \emph{ask PI} states. Questions are entries in the log, collected here.
+  \item \co{4} \textbf{Recent runs} with the status you gave them. Runs saved as \emph{running} stay listed until you mark them finished.
+  \item \co{5} \textbf{Activity.} A quiet calendar strip and counts. There are deliberately no streaks: missing a day is normal and shouldn't feel like failure.
+\end{itemize}
+
+The header shows status (active, paused, archived), start date, where the code lives (host and path), and time logged.
+The time comes from the existing clock and planner. Pausing a project removes it from capture defaults without hiding its history.
+
+% ------------------------------------------------------------------ 5.3
+\subsection{Day log}
+
+\begin{figure}[p]
+  \centering
+  \input{figures/mock-daily-log}
+  \caption{The day log: a timeline of typed entries for one project and one date. Each entry kind gets a small colour tag and nothing more.}
+  \label{fig:log}
+\end{figure}
+
+The day log (Figure~\ref{fig:log}) is where you spend your time. Behaviours:
+
+\begin{itemize}
+  \item \co{1} \textbf{Carry-over.} Unfinished todos from the last log day move forward automatically and show how many days they've been carried.
+        After three days you're asked to \emph{keep} or \emph{drop} them, so the list doesn't turn into a graveyard.
+        The \emph{next} line from the end-of-day prompt sits on top.
+  \item \co{2} \textbf{Run cards.} The command in monospace, with the fields you filled in shown as chips: commit, environment, seed, status, duration, host and output folder.
+        Buttons copy the command (with a \code{cd} prefix) or duplicate it into a new run form.
+  \item \co{3} \textbf{Figures inline, with provenance.} A figure shows the run that made it. Clicking ``made by run 10:05'' scrolls to that card.
+  \item \co{4} \textbf{Structured decisions in plain text.} \emph{Why}, \emph{affects}, \emph{answers} and \emph{supersedes} are just labelled lines in markdown.
+        The index picks them up, so decisions can be listed, searched and cited.
+  \item \co{5} \textbf{The composer} is always at the bottom: type and press \code{Cmd+Enter}. Slash commands set the kind; \code{/run} opens the run form.
+\end{itemize}
+
+Further details:
+\begin{itemize}
+  \item \textbf{Timestamps} are automatic. Type \code{@09:00} at the start of an entry to back-date it, for example when writing up a meeting afterwards.
+  \item \textbf{Honest edits.} Entries stay editable. An edit made after the day has ended adds a quiet ``edited 3 Nov'' marker, so the record stays trustworthy without blocking corrections.
+  \item \textbf{No empty files.} The day file is created on the first entry. A day you didn't work leaves nothing behind.
+  \item \textbf{Prev/next day} with \code{Cmd+[} and \code{Cmd+]}, and a jump-to-date calendar whose dots mark days with entries (Q1).
+  \item \textbf{Filter by kind}: show only decisions, only dead ends, or only runs. The same filter works across the whole project's history.
+\end{itemize}
+
+% ------------------------------------------------------------------ 5.4
+\subsection{Quick capture and slash commands}
+
+\begin{figure}[h]
+  \centering
+  \input{figures/mock-quick-capture}
+  \caption{Quick log: a global shortcut opens a small popup from any app. It builds on the existing sticky-note capture window.}
+\end{figure}
+
+Most entries are one sentence written while something else is on screen. The quick log opens with \code{Opt+Space} from anywhere, defaults to the last active project, and saves on \code{Enter}.
+Small helpers:
+\begin{itemize}
+  \item \textbf{Date words.} ``tomorrow'', ``Monday'' and ``next week'' in a memo offer to also create a todo on that day. Nothing happens unless you accept.
+  \item \textbf{Paste an image} (\code{Cmd+V}) to make a figure entry, for example a screenshot of a plot from a Jupyter notebook or a slide.
+  \item \textbf{Tab} cycles the entry kind; the project picker remembers your last choice.
+\end{itemize}
+
+\begin{table}[h]
+\small\sffamily
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Command} & \textbf{Effect} \\
+\midrule
+\code{/run}      & open the run form; paste a command and its parameters are filled in \\
+\code{/result}   & result entry; paste or drop a figure into it \\
+\code{/decision} & decision entry with \emph{why} / \emph{affects} / \emph{answers} lines pre-filled \\
+\code{/q}        & question; \code{/q!} also tags it \emph{ask PI} \\
+\code{/dead}     & dead-end entry; prompts ``what failed, and why?'' \\
+\code{/todo}     & checklist item that carries over \\
+\code{/cite}     & search the library and insert a link to a paper or resource \\
+\code{/fig}      & attach a figure from disk or the clipboard and pick its source run \\
+\code{/time}     & insert the current time, for back-dated notes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------ 5.5
+\subsection{Resource library and smart paste}
+
+\begin{figure}[p]
+  \centering
+  \input{figures/mock-library}
+  \caption{The library: typed resources with status and ``used in'' counts. The preview shows backlinks and your own notes.}
+  \label{fig:library}
+
+  \vspace{0.8cm}
+  \input{figures/mock-smart-paste}
+  \caption{Smart paste: a pasted identifier becomes a typed resource. Without network access, a stub with the identifier is created and filled in later.}
+  \label{fig:paste}
+\end{figure}
+
+There is \textbf{one library for all projects}, because a paper or tool usually serves several. Each project has a filter for ``resources used here''.
+Every resource is a markdown file with a small metadata block and free space for your notes, so a paper's notes live with the paper.
+
+\begin{itemize}
+  \item \co{1} \textbf{Types and statuses.} Papers move through \emph{to read}, \emph{reading} and \emph{read}.
+        Datasets, tools and repos move through \emph{in use}, \emph{reference} and \emph{retired}. The reading queue is just a filter.
+  \item \co{2} \textbf{Used in.} Backlinks from log entries, runs, decisions and canvases, built on the existing \code{links} table and backlinks panel (Q6).
+  \item \textbf{Tool versions.} A tool entry lists the versions you used and the runs that used them.
+        ``Which scanpy did this analysis use?'' becomes a lookup (Q5).
+  \item \textbf{BibTeX in and out.} Import a \code{.bib} file from Zotero. Export per project or per digest. Cite keys can be copied anywhere.
+  \item \textbf{Data files are linked, not copied}: host and path, plus size and notes if you add them (Q8).
+\end{itemize}
+
+\textbf{Recognised on paste} (Figure~\ref{fig:paste}):
+DOI; arXiv ID or URL; bioRxiv or medRxiv URL; PMID and PMCID; GitHub or GitLab repository URL;
+GEO (\code{GSE}/\code{GSM}), SRA (\code{SRR}/\code{SRP}/\code{PRJNA}) and ArrayExpress (\code{E-MTAB}) accessions; Zenodo records; local file paths; any other URL as a link.
+Metadata comes from Crossref, arXiv, NCBI E-utilities and the GitHub API. Lookups are \textbf{opt-in}: only the identifier is sent, and nothing about your notes.
+
+% ------------------------------------------------------------------ 5.6
+\subsection{Reading papers}
+
+\begin{figure}[h]
+  \centering
+  \input{figures/mock-reading}
+  \caption{Reading view: the existing PDF viewer on the left, the paper's own note on the right. Highlights land in the note with page numbers.}
+\end{figure}
+
+\begin{itemize}
+  \item \co{1} \textbf{Selection actions:} highlight, attach a note, send to today's log (a memo that cites the paper), or copy the quote with its cite key.
+  \item \co{2} \textbf{Highlights are stored in the paper's markdown note} with page numbers, so they work outside Auxin and show up in search.
+\end{itemize}
+Each paper note follows a light template: \emph{Summary (mine)}, \emph{Highlights}, \emph{Relevance} and \emph{Used in}.
+The \emph{Relevance} section is where a paper is connected to your current work. It's what you'll want at journal club and when writing.
+
+% ------------------------------------------------------------------ 5.7
+\subsection{Run records}
+
+Run records are the reproducibility core (Q2, Q5). They are \textbf{entered by hand}.
+Auxin doesn't watch your terminal, connect to your server or read your folders. You decide what is worth recording,
+and the run lands in the log exactly as you wrote it. The design effort goes into making that entry fast.
+
+\begin{figure}[h]
+  \centering
+  \input{figures/mock-run-form}
+  \caption{The run form. Only the command is required. Everything else is optional, and empty fields are left out of the note.}
+  \label{fig:runform}
+\end{figure}
+
+\begin{itemize}
+  \item \co{1} \textbf{Duplicate last run.} Most runs are variations of the previous one. The form opens pre-filled from the last run
+        (or any earlier run you pick); you change the command and save.
+  \item \co{2} \textbf{Parameters read from the command you pasted.} \code{--key value} and \code{--key=value} become editable chips, and \code{--seed} fills the seed.
+        This only reads the text in the field.
+  \item \co{3} \textbf{Remembered values.} Host, folder and environment default to what you last used in this project, with autocomplete from earlier runs.
+  \item \co{4} \textbf{Status, including ``running''.} Save a long job as \emph{running} when you launch it.
+        It stays on the project home under \emph{Open runs} until you mark it done, failed, out of memory, timed out or killed.
+\end{itemize}
+
+A run can be as small as one command line. Error output can be pasted into the notes box, and long text is folded on the run card.
+Metrics typed as \code{key=value} pairs show on the card and can be compared between runs.
+
+\begin{figure}[h]
+  \centering
+  \input{figures/mock-run-diff}
+  \caption{Comparing two runs. Changed fields are highlighted and unchanged ones dimmed. This answers ``what's different between the good run and the bad one?''}
+\end{figure}
+
+\co{1} \textbf{Uncommitted changes} are called out when you ticked that box, because a run from a dirty tree is the classic reason a result can't be reproduced.
+\co{2} \textbf{Metric deltas} appear when both runs have metrics.
+
+% ------------------------------------------------------------------ 5.8
+\subsection{Figures and provenance}
+
+\begin{figure}[h]
+  \centering
+  \input{figures/mock-figure-inbox}
+  \caption{Project figures. Each one is added by hand and linked to the run you say made it.}
+\end{figure}
+
+Figures are added by hand: paste from the clipboard, drop a file, or use \code{/fig}.
+When you add one, you pick the run that made it (the most recent run is suggested). That link is the provenance.
+\co{1} The linked run is shown on every figure and is one click away.
+\co{2} Figures without a run (a quick notebook plot, say) are marked, so you can fill the link in later.
+
+\textbf{Snapshots.} Results folders get overwritten. \code{umap.png} today isn't \code{umap.png} next week.
+So an attached figure is \emph{copied} into the project's \code{attachments/} folder with a date prefix if it is under 5\,MB, and linked by path otherwise.
+A figure can also record its \emph{source table}, the data behind the plot (Sandve rule 7).
+
+% ------------------------------------------------------------------ 5.9
+\subsection{Pipeline canvas}
+
+\begin{figure}[p]
+  \centering
+  \input{figures/mock-canvas}
+  \caption{Pipeline canvas: the existing canvas boards with lab card types. Cards point at resources, runs and decisions, so the diagram stays connected to the evidence.}
+  \label{fig:canvas}
+\end{figure}
+
+The canvas (Figure~\ref{fig:canvas}) is for the shape of the analysis: what feeds what, where the branches are, and what was abandoned.
+It reuses everything canvas boards already do (grouping, arrows with labels, minimap, auto-layout, image export) and adds card types:
+
+\begin{itemize}
+  \item \co{1} \textbf{Data cards} link to dataset resources. \textbf{Step cards} show the status of their most recent linked run. \textbf{Output cards} link to figures and tables.
+  \item \co{2} \textbf{Dead-end cards} stay on the diagram, dashed, so the picture records what didn't work as well as what did.
+  \item \co{3} \textbf{Decision cards} attach to the step or group they govern.
+  \item \co{4} \textbf{Import a DAG.} \code{snakemake --dag} and Nextflow's \code{-with-dag} both produce a graph that can seed the canvas. You then annotate rather than draw from scratch.
+\end{itemize}
+
+The same board type also works for free-form thinking: an idea map, a hypothesis tree, or a figure plan for a paper.
+
+% ------------------------------------------------------------------ 5.10
+\subsection{Questions, decisions and dead ends}
+
+These three entry kinds each get a project-wide list, because they matter long after their day has passed:
+\begin{itemize}
+  \item \textbf{Questions}: open and answered, filterable by \emph{ask PI}. An answer is just a later entry that links the question with \code{answers:}.
+  \item \textbf{Decision register}: date, decision, why, and what it affects. A new decision can \emph{supersede} an older one.
+        The old one is struck through but kept, because ``we used to do X, then switched because Y'' is exactly what a methods section and a committee need (Q3).
+  \item \textbf{Dead ends}: a searchable list. ``Have I tried this?'' takes one search (Q4).
+\end{itemize}
+
+% ------------------------------------------------------------------ 5.11
+\subsection{Runs that are still going}
+
+Long jobs finish while you're away. A run saved as \emph{running} appears under \emph{Open runs} on the project home, with how long it has been open.
+The overnight job you forgot about is the first thing you see in the morning.
+Marking it finished reopens the same form with only status, duration and notes to fill in. Nothing polls the server; you check, then you record.
+
+% ------------------------------------------------------------------ 5.12
+\subsection{Digests and exports}
+
+\begin{figure}[p]
+  \centering
+  \input{figures/mock-digest}
+  \caption{Digest builder: choose a range and sections, and get an editable note. Every line links back to its source entry.}
+  \label{fig:digest}
+\end{figure}
+
+The digest (Figure~\ref{fig:digest}) turns the log into the documents you are asked for:
+\begin{itemize}
+  \item \co{1} \textbf{Choose a range and sections.} ``Since last meeting'' is remembered per project. Sections are drawn straight from entry kinds.
+        No summarisation model is needed, because the log is already structured.
+  \item \co{2} \textbf{Figures come with provenance captions}, ready for slides.
+\end{itemize}
+Outputs: an \textbf{editable markdown note} in \code{digests/}; a \textbf{PDF}; a \textbf{slide outline} (one heading per slide, which pastes into Keynote or Google Slides);
+a \textbf{methods draft} (tools and versions from the runs behind the chosen figures, their parameters, and cite keys); and \textbf{BibTeX} for the papers cited.
+Optionally, Auxin's terminal agent can polish the prose of a digest. This is a convenience, not a dependency.
+
+% ================================================================== 6
+\section{Quality-of-life catalogue}
+
+Small conveniences, each cheap, that together make the notebook pleasant. ``Answers'' points at the success criteria in Section~\ref{sec:criteria}; ``Phase'' refers to the roadmap in Section~\ref{sec:roadmap}.
+
+\newcommand{\qolgroup}[1]{\multicolumn{3}{@{}l}{\rule{0pt}{1.4em}\textbf{\color{accent}#1}}\\}
+{\small\sffamily
+\begin{xltabular}{\textwidth}{@{}X l l@{}}
+\toprule
+\textbf{Feature} & \textbf{Answers} & \textbf{Phase} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\qolgroup{Capture}
+Global quick log (\code{Opt+Space}), defaults to the last project & speed & P1 \\
+Slash commands for every kind; \code{@HH:MM} to back-date & speed & P1 \\
+Paste an image to make a figure entry & speed & P1 \\
+Date words (``tomorrow'') offer a todo on that day & continuity & P1 \\
+Duplicate last run into a pre-filled form & speed & P4 \\
+Parameters and seed read from a pasted command & Q2 & P4 \\
+Drag a file in: copy if small, link if large & Q8 & P3 \\
+\qolgroup{Continuity}
+Where-you-left-off card on project home & morning context & P2 \\
+End-of-day ``what's next?'' prompt (optional, once) & morning context & P1 \\
+Todo carry-over with age, plus keep/drop after 3 days & no graveyards & P1 \\
+Pause a project: hidden from capture defaults, history intact & focus & P2 \\
+Pinned notes per project (canvas, methods draft, meeting notes) & navigation & P2 \\
+Open runs: runs saved as \emph{running} stay listed until finished & morning context & P4 \\
+\qolgroup{Finding}
+Jump to date; calendar dots on days with entries & Q1 & P1 \\
+Filter log by kind across the whole project & Q3, Q4 & P1 \\
+Search inside run commands, parameters and outputs & Q2 & P4 \\
+``Used in'' backlinks on every resource & Q6 & P3 \\
+Provenance chain: figure $\rightarrow$ run $\rightarrow$ command, commit, env & Q2 & P5 \\
+Search groups lab entries by kind (extends grouped search results) & all & P2 \\
+\qolgroup{Reproducibility}
+Optional run fields: host, folder, commit, env, seed, outputs, duration, metrics & Q2, Q5 & P4 \\
+Host, folder and environment remember your last values & speed & P4 \\
+Status presets: done, failed, out of memory, timed out, killed & Q4 & P4 \\
+Quiet hint when no seed is given & Q2 & P4 \\
+Copy command with \code{cd} prefix & Q2 & P4 \\
+Run diff with metric deltas & Q2 & P4 \\
+Error output pasted into a folded block on the run card & Q4 & P4 \\
+\qolgroup{Reading and references}
+Paste DOI, arXiv, PMID or bioRxiv to create a paper & Q6 & P3 \\
+Reading queue as a status filter & reading & P3 \\
+Highlights with page numbers, stored in the paper note & Q6 & P3 \\
+``Send to today's log'' and ``quote + cite'' from the PDF & Q6 & P3 \\
+BibTeX import (Zotero) and export (per project or digest) & writing & P3 \\
+\qolgroup{Data and environment}
+Accessions (GEO, SRA, ArrayExpress) become dataset resources & Q8 & P3 \\
+Per-project cheatsheet with copy buttons & daily friction & P2 \\
+Reference genome and annotation versions as tool resources & Q5 & P3 \\
+\qolgroup{Communication}
+Digest ``since last meeting'' with figures and back-links & Q7 & P7 \\
+Questions tagged \emph{ask PI} collected automatically & Q7 & P2 \\
+Slide outline export & Q7 & P7 \\
+Methods draft from the runs behind chosen figures & writing & P7 \\
+Canvas export as an image for slides (existing) & Q7 & P6 \\
+\qolgroup{Ergonomics}
+Keyboard map for everything (Section~\ref{sec:keys}) & speed & P1--P7 \\
+Entry templates per kind (editable) & consistency & P1 \\
+Edited-later marker on past entries & trust & P1 \\
+\end{xltabular}
+}
+
+\subsection{Keyboard map}
+\label{sec:keys}
+
+\begin{table}[h]
+\small\sffamily
+\begin{tabularx}{\textwidth}{@{}l X l X@{}}
+\toprule
+\textbf{Keys} & \textbf{Action} & \textbf{Keys} & \textbf{Action} \\
+\midrule
+\code{Opt+Space}   & quick log (global)        & \code{Cmd+[} / \code{Cmd+]} & previous / next day \\
+\code{Cmd+L}       & open today's log           & \code{Cmd+J}       & jump to date \\
+\code{Cmd+Shift+N} & new run, pre-filled from the last & \code{Cmd+Shift+C} & copy run command with \code{cd} \\
+\code{Cmd+Enter}   & add entry                  & \code{Cmd+D}       & compare two selected runs \\
+\code{/}           & slash commands in composer & \code{Cmd+Shift+R} & open library search \\
+\code{Tab}         & cycle kind in quick log    & \code{Cmd+Shift+F} & open project figures \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Final bindings need checking against Auxin's existing shortcuts before implementation.
+
+% ================================================================== 7
+\section{Implementation}
+
+\subsection{Architecture}
+
+\begin{figure}[h]
+  \centering
+  \input{figures/architecture}
+  \caption{The vault is the source of truth. New parsers extend the existing sync engine. The UI only writes markdown; SQLite is read-only from the UI's point of view.}
+\end{figure}
+
+This keeps Auxin's existing rule unchanged. Adding an entry means appending text to a day file. The sync engine parses it like any other note and fills derived tables.
+Dropping the database and re-walking the vault must give identical rows. That rebuild doubles as the main correctness test.
+The new parsers follow the pattern of \code{vault/parseHubBlock.ts}: fenced blocks with a language tag (\code{run}, \code{resource}, \code{labproject}, \code{cheatsheet}) that are parsed by pure functions.
+
+\subsection{Vault layout}
+
+\begin{lstlisting}
+Lab/
+  scrna-batch-correction/
+    project.md                  # overview + ```labproject + ```cheatsheet blocks
+    log/
+      2026-11-02.md             # one file per day, created on first entry
+    digests/2026-11-02.md
+    pipeline.canvas
+    attachments/
+      2026-11-02_umap_scvi_nl30_donor.png
+  _library/
+    papers/korsunsky2019-harmony.md
+    datasets/gse96583.md
+    repos/scverse-scvi-tools.md
+    tools/scanpy.md
+    pdfs/korsunsky2019.pdf
+\end{lstlisting}
+
+\subsection{File formats}
+
+A day log is ordinary markdown. Entries begin with a level-2 heading \code{\#\# HH:MM kind [title]}.
+Content inside an entry uses level 3 or deeper, which keeps parsing unambiguous.
+
+\begin{lstlisting}
+# 2026-11-02
+
+- [ ] rerun Harmony with theta = 1 (since 2026-10-30)
+- [ ] email Jun about pancreas donor metadata (since 2026-10-28)
+
+## 09:12 memo
+Harmony theta = 2 visibly over-corrects the pancreas acinar/ductal
+split. Try theta = 1 before ruling it out. See [[Korsunsky 2019]].
+
+## 10:05 run scvi_nl30_donor
+```run
+cmd: python train_scvi.py --n-latent 30 --batch-key donor --seed 0
+host: lab-server
+cwd: ~/code/scbatch
+commit: a1b9f3e
+uncommitted: false
+env: scbatch
+seed: 0
+params: {n-latent: 30, batch-key: donor}
+outputs: [results/scvi_nl30_donor/]
+status: done
+duration: 42m
+metrics: {ilisi: 0.74, clisi: 0.97}
+```
+First scVI run with donor as batch key.
+
+## 14:02 decision
+Use donor, not sample, as the batch key for all methods.
+why: samples are nested within donors; donor key improves iLISI (11:30)
+affects: [[pipeline.canvas]], [[Methods draft]]
+answers: [[2026-10-27#16:10 question]]
+\end{lstlisting}
+
+The run form writes exactly this block. Only \code{cmd} is required, empty fields are left out,
+and the block can be edited by hand like any other markdown.
+
+A resource is a markdown note with one metadata block and free-form notes:
+
+\begin{lstlisting}
+# Fast, sensitive and accurate integration of single-cell data with Harmony
+
+```resource
+type: paper
+doi: 10.1038/s41592-019-0619-0
+authors: [Korsunsky I, Millard N, Fan J, ...]
+year: 2019
+venue: Nature Methods
+cite: korsunsky2019harmony
+status: read
+pdf: ../pdfs/korsunsky2019.pdf
+tags: [integration, scrna]
+```
+
+## Summary (mine)
+## Highlights
+- p.4 theta: diversity penalty ...
+## Relevance
+\end{lstlisting}
+
+\subsection{Derived tables}
+
+All tables are derived and rebuilt from files. Following the existing per-feature migration folders (\code{health/}, \code{planner/}, \code{usage/}), they would live in \code{db/migrations/lab/}.
+
+\begin{lstlisting}[language=SQL]
+CREATE TABLE lab_entries (
+  id        TEXT PRIMARY KEY,  -- '<project>/<date>T<HH:MM>[-n]'
+  note_id   TEXT NOT NULL,     -- the day file
+  project   TEXT NOT NULL,
+  date      TEXT NOT NULL,     -- YYYY-MM-DD, local
+  time      TEXT NOT NULL,     -- HH:MM
+  kind      TEXT NOT NULL,     -- memo|run|result|decision|question|deadend
+  title     TEXT,
+  body      TEXT NOT NULL,
+  ord       INTEGER NOT NULL
+);
+CREATE TABLE lab_runs (
+  entry_id  TEXT PRIMARY KEY REFERENCES lab_entries(id),
+  cmd TEXT NOT NULL, host TEXT, cwd TEXT, commit_sha TEXT,
+  uncommitted INTEGER, env TEXT, seed TEXT, params_json TEXT,
+  outputs_json TEXT, status TEXT,   -- running|done|failed|oom|timeout|killed
+  job_id TEXT, duration_s INTEGER, metrics_json TEXT
+);
+CREATE TABLE lab_resources (
+  note_id   TEXT PRIMARY KEY,
+  type      TEXT NOT NULL, status TEXT, cite_key TEXT UNIQUE,
+  ident     TEXT,              -- doi / accession / url / path
+  meta_json TEXT NOT NULL
+);
+CREATE TABLE lab_todos (
+  note_id TEXT NOT NULL, line INTEGER NOT NULL, text TEXT NOT NULL,
+  done INTEGER NOT NULL, since TEXT, PRIMARY KEY (note_id, line)
+);
+CREATE INDEX idx_lab_entries_kind ON lab_entries(project, kind, date);
+\end{lstlisting}
+
+\subsection{Native commands}
+
+Only one is new: \code{fetch\_metadata(id)}, for opt-in Crossref, arXiv, NCBI and GitHub lookups when you paste an identifier into the library.
+It sends the identifier only. There are no file watchers, shell hooks, git readers or SSH connections.
+Everything about a run comes from what you type.
+
+\subsection{What already exists and gets reused}
+
+\begin{table}[h]
+\small\sffamily
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Existing module} & \textbf{Reused for} \\
+\midrule
+\code{editor/} (TipTap)                     & entry editing, slash commands, link chips \\
+\code{db/queries/links.ts}, \code{BacklinksPanel} & ``used in'', \emph{answers}, \emph{supersedes} \\
+\code{canvas/}                              & pipeline canvas: new card types only \\
+\code{pdf/}                                 & reading view, highlights; image extraction to figures \\
+\code{clock/}, \code{planner/}              & time tracked per project; todos alongside planner tasks \\
+\code{search/} (grouped results)            & a ``Lab'' group with kind sub-groups \\
+\code{sticky/} capture window               & global quick log \\
+\code{vault/parseHubBlock.ts} pattern       & fenced-block parsers \\
+\code{document/} (\code{.axdoc})            & paginated PDF export of digests \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Testing}
+
+\begin{itemize}
+  \item \textbf{Parsers are pure functions} with small check files next to them, following the existing \code{*.check.ts} pattern.
+  \item \textbf{Round trip:} \code{parse(serialize(x)) == x} for run, resource and project blocks.
+  \item \textbf{Command reader:} cases for \code{--key value}, \code{--key=value}, quoted values, repeated flags and \code{--seed}.
+  \item \textbf{Golden fixtures:} a handful of real-shaped day files (messy ones included) with expected rows.
+  \item \textbf{Rebuild test:} drop the lab tables, re-sync the fixture vault, and compare rows. This protects the core invariant.
+\end{itemize}
+
+\subsection{Risks}
+
+\begin{itemize}
+  \item \textbf{Format churn.} Blocks carry an implicit version 1. Parsers ignore unknown keys and keep them on rewrite.
+  \item \textbf{Entry fatigue.} If logging a run feels slow, runs stop being logged. Duplicate-last, remembered values and a single required field
+        are the defence. Time it during the validation week: the target is under 15 seconds per run.
+  \item \textbf{Forgotten open runs.} Runs left as \emph{running} for days get a quiet nudge on the project home. They are never closed automatically.
+  \item \textbf{Time zones and travel.} Entries store local time, and the day file header records the offset.
+  \item \textbf{Privacy.} Metadata lookups are opt-in and send identifiers only. Unpublished data never leaves the machine.
+\end{itemize}
+
+% ================================================================== 8
+\section{Roadmap}
+\label{sec:roadmap}
+
+\begin{figure}[h]
+  \centering
+  \input{figures/roadmap}
+  \caption{Phases. Bar length is relative effort; overlapping bars can run in parallel. After P1 the notebook is usable every day; after P4 it is reproducible.}
+\end{figure}
+
+\begin{table}[h]
+\small\sffamily
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Phase} & \textbf{Done when\ldots} \\
+\midrule
+P0 & day files, run blocks and resource blocks parse; rebuilding the index from scratch matches; round-trip checks pass \\
+P1 & you log a full week without opening another notes app \\
+P2 & on Monday morning you know where you left off within ten seconds \\
+P3 & every paper cited in the log is a library item with a cite key, and \code{.bib} export works \\
+P4 & a run is logged in under 15 seconds from the pre-filled form, and two runs can be compared \\
+P5 & a figure is attached and linked to its run in two clicks \\
+P6 & the project pipeline is drawn with linked cards, and a Snakemake DAG imports \\
+P7 & the group-meeting update is generated, lightly edited and presented \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ================================================================== 9
+\section{Decisions needed}
+\label{sec:decisions}
+
+\begin{table}[h]
+\small\sffamily
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} X >{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\textbf{Question} & \textbf{Options} & \textbf{Recommendation} \\
+\midrule
+Source of truth & markdown files + index; or SQLite-first & \textbf{markdown + index}: matches Auxin's existing rule, portable, greppable \\
+Library scope & global; or per project & \textbf{global} with per-project filter \\
+Run entry & free-text block; or a form that writes the block & \textbf{form}, writing a plain block you can still edit by hand \\
+Figure storage & always link; always copy; size threshold & \textbf{copy under 5\,MB}, link above \\
+Metadata lookups & automatic; per paste; never & \textbf{per paste, opt-in}, identifiers only \\
+Relation to notes & separate app area; or ordinary notes in \code{Lab/} & \textbf{ordinary notes} with lab views on top \\
+Sharing & single user; shared folder; real sync & \textbf{single user now}; share via digests and exports \\
+Validation & build from this doc; or log a week by hand first & \textbf{one week in a plain markdown file} with this format, then adjust \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The last row matters most. Writing a week of real entries in the proposed format, by hand, will test the entry kinds, the carry-over rules and the run block before any code exists.
+
+% ================================================================== 10
+\section{Out of scope, deliberately}
+
+\begin{itemize}
+  \item \textbf{Wet-lab features:} protocols, reagents, inventory, sample tracking.
+  \item \textbf{Compliance:} e-signatures, witnessing, audit trails for regulated work.
+  \item \textbf{Running or watching jobs:} Auxin doesn't submit, schedule or monitor jobs. Snakemake, Nextflow and SLURM already do that well.
+  \item \textbf{Automatic capture:} no shell hooks, no server connection, no folder watching, no reading git or environments.
+        Runs and figures are entered by hand, by design.
+  \item \textbf{Notebooks:} Jupyter stays Jupyter. Its figures and commands come in through \code{/fig} and \code{/run}.
+  \item \textbf{Multi-user collaboration:} a different product. Digests and exports cover sharing for now.
+  \item \textbf{AI-generated summaries as a requirement:} the log's structure makes digests deterministic. AI is an optional polish step at most.
+\end{itemize}
+
+\vspace{0.5em}
+{\small\color{inkmuted} Papers, datasets, metric values and paths in the mockups are illustrative. The numbers are invented to make the screens realistic.}
+
+\begin{thebibliography}{9}\small
+\bibitem{noble} W.\,S. Noble. A quick guide to organizing computational biology projects. \emph{PLoS Comput.\ Biol.} 5(7): e1000424, 2009.
+\bibitem{sandve} G.\,K. Sandve, A. Nekrutenko, J. Taylor, E. Hovig. Ten simple rules for reproducible computational research. \emph{PLoS Comput.\ Biol.} 9(10): e1003285, 2013.
+\bibitem{schnell} S. Schnell. Ten simple rules for a computational biologist's laboratory notebook. \emph{PLoS Comput.\ Biol.} 11(9): e1004385, 2015.
+\bibitem{wilson} G. Wilson, J. Bryan, K. Cranmer, L. Nederbragt, T.\,K. Teal. Good enough practices in scientific computing. \emph{PLoS Comput.\ Biol.} 13(6): e1005510, 2017.
+\end{thebibliography}
+
+\end{document}
