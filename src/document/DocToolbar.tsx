@@ -7,6 +7,7 @@ import {
   ListNumbers, Minus, Plus, Table as TableIcon, TextAlignCenter, TextAlignJustify, TextAlignLeft, TextAlignRight, TextB,
   TextItalic, TextStrikethrough, TextSubscript, TextSuperscript, TextUnderline,
 } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { MARGIN_PX, PAPER_SIZES, type DocPageSettings, type MarginId, type PaperSizeId } from '../vault/docTypes';
 import { useCropMode, type DocImageAttrs, type ImageAlign } from './DocImage';
 import { resetCrop } from './cropMath';
@@ -50,7 +51,7 @@ function ToolButton({ title, onClick, isActive = false, isDisabled = false, chil
 const Divider = () => <span aria-hidden className="mx-1 h-4 w-px shrink-0" style={{ backgroundColor: 'var(--border-strong)' }} />;
 
 const selectClass = 'h-6 rounded-row border bg-transparent px-1 text-fg-prominent outline-none';
-const selectStyle = { borderColor: 'var(--border-default)', fontSize: '0.75rem' } as const;
+const selectStyle = { borderColor: 'var(--border-default)', fontSize: 'var(--font-size-sm)' } as const;
 
 interface ToolbarState {
   canUndo: boolean; canRedo: boolean;
@@ -144,14 +145,14 @@ export function DocToolbar({ editor, page, onPageChange, onInsertImage, onExport
           <option value="">Arial</option>
           {FONTS.filter((font) => font !== 'Arial').map((font) => <option key={font} value={font} style={{ fontFamily: font }}>{font}</option>)}
         </select>
-        <ToolButton title="Smaller text" onClick={() => setFontSize(state.fontSize - 1)}><Minus size={12} /></ToolButton>
+        <ToolButton title="Smaller text" onClick={() => setFontSize(state.fontSize - 1)}><Minus size={ICON_SIZE.sm} /></ToolButton>
         <input
           key={state.fontSize} title="Font size (pt)" aria-label="Font size in points" defaultValue={state.fontSize}
           className={`${selectClass} w-9 text-center`} style={selectStyle} inputMode="numeric"
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); const pt = Number(event.currentTarget.value); if (pt > 0) setFontSize(pt); } }}
           onBlur={(event) => { const pt = Number(event.currentTarget.value); if (pt > 0 && pt !== state.fontSize) setFontSize(pt); }}
         />
-        <ToolButton title="Larger text" onClick={() => setFontSize(state.fontSize + 1)}><Plus size={12} /></ToolButton>
+        <ToolButton title="Larger text" onClick={() => setFontSize(state.fontSize + 1)}><Plus size={ICON_SIZE.sm} /></ToolButton>
         <Divider />
         <ToolButton title="Bold (⌘B)" isActive={state.isBold} onClick={() => run().toggleBold().run()}><TextB size={ICON} /></ToolButton>
         <ToolButton title="Italic (⌘I)" isActive={state.isItalic} onClick={() => run().toggleItalic().run()}><TextItalic size={ICON} /></ToolButton>
@@ -166,7 +167,7 @@ export function DocToolbar({ editor, page, onPageChange, onInsertImage, onExport
           <Highlighter size={ICON} />
           <input type="color" defaultValue="#fff2a8" className="absolute h-0 w-0 opacity-0" onChange={(event) => run().setHighlight({ color: event.target.value }).run()} />
         </label>
-        {state.isHighlight && <ToolButton title="Remove highlight" onClick={() => run().unsetHighlight().run()}><ArrowCounterClockwise size={12} /></ToolButton>}
+        {state.isHighlight && <ToolButton title="Remove highlight" onClick={() => run().unsetHighlight().run()}><ArrowCounterClockwise size={ICON_SIZE.sm} /></ToolButton>}
         <Divider />
         {([['left', TextAlignLeft], ['center', TextAlignCenter], ['right', TextAlignRight], ['justify', TextAlignJustify]] as const).map(([value, Icon]) => (
           <ToolButton key={value} title={`Align ${value}`} isActive={state.align === value} onClick={() => run().setTextAlign(value).run()}><Icon size={ICON} /></ToolButton>
@@ -206,12 +207,12 @@ export function DocToolbar({ editor, page, onPageChange, onInsertImage, onExport
             onChange={(event) => setLinkDraft(event.target.value)}
             onKeyDown={(event) => { if (event.key === 'Enter') applyLink(); if (event.key === 'Escape') setLinkDraft(null); }}
           />
-          <ToolButton title="Apply link" onClick={applyLink}><span style={{ fontSize: '0.75rem' }}>Apply</span></ToolButton>
+          <ToolButton title="Apply link" onClick={applyLink}><span style={{ fontSize: 'var(--font-size-sm)' }}>Apply</span></ToolButton>
         </div>
       )}
 
       {state.isTable && (
-        <div className="flex flex-wrap items-center gap-0.5 text-fg-muted" style={{ fontSize: '0.72rem' }}>
+        <div className="flex flex-wrap items-center gap-0.5 text-fg-muted" style={{ fontSize: 'var(--font-size-xs)' }}>
           <span className="mr-1 uppercase tracking-label">table</span>
           {([
             ['+ col left', () => run().addColumnBefore().run()], ['+ col right', () => run().addColumnAfter().run()],
@@ -224,7 +225,7 @@ export function DocToolbar({ editor, page, onPageChange, onInsertImage, onExport
       )}
 
       {state.image && (
-        <div className="flex flex-wrap items-center gap-0.5 text-fg-muted" style={{ fontSize: '0.72rem' }}>
+        <div className="flex flex-wrap items-center gap-0.5 text-fg-muted" style={{ fontSize: 'var(--font-size-xs)' }}>
           <span className="mr-1 uppercase tracking-label">image</span>
           {([['left', TextAlignLeft], ['center', TextAlignCenter], ['right', TextAlignRight]] as const).map(([value, Icon]) => (
             <ToolButton key={value} title={`Align ${value}`} isActive={state.image?.align === value} onClick={() => updateImage({ align: value as ImageAlign })}><Icon size={ICON} /></ToolButton>

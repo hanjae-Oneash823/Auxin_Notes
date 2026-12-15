@@ -143,7 +143,7 @@ function DocumentEditor({ path, vaultRoot, isReadOnly, onSynced, doc }: Document
           onExportPdf={exportPdf}
         />
       )}
-      {saveError && <div className="shrink-0 px-3 py-1 text-accent-link-broken" style={{ fontSize: '0.75rem' }}>{saveError}</div>}
+      {saveError && <div className="shrink-0 px-3 py-1 text-accent-link-broken" style={{ fontSize: 'var(--font-size-sm)' }}>{saveError}</div>}
       <div className="doc-scroll min-h-0 flex-1 overflow-auto">
         <div className="doc-sheet" style={{ width: 'max-content', margin: '0 auto', padding: '32px 32px 80px' }}>
           <EditorContent editor={editor} />
