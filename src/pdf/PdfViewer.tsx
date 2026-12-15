@@ -1,170 +1,89 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
-import { convertFileSrc } from '@tauri-apps/api/core';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import {
   ArrowsOutLineHorizontal,
+  BookOpen,
   CaretDown,
   CaretUp,
   CircleHalf,
   FolderOpen,
+  FrameCorners,
   MagnifyingGlass,
   MagnifyingGlassMinus,
   MagnifyingGlassPlus,
+  SidebarSimple,
   X,
 } from '@phosphor-icons/react';
-import { GlobalWorkerOptions, TextLayer, getDocument, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
-import { ContextMenu } from '../layout/ContextMenu';
+import { ICON_SIZE } from '../design/icons';
+import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { loadPdfDocument } from './loadPdfDocument';
+import { ContextMenu } from '../ui/ContextMenu';
 import { PacketIconButton } from '../layout/SidebarPacket';
+import { useSmoothWheelScroll } from '../layout/useSmoothWheelScroll';
 import { copyPageImage, findPageImages, imageAt, type PageImage } from './pdfImages';
-import { countPageMatches, highlightSpans, locateMatch } from './pdfSearch';
-
-GlobalWorkerOptions.workerSrc = workerUrl;
+import { countPageMatches, locateMatch } from './pdfSearch';
+import type { PageSize, ReadingSpot } from './pdfGeometry';
+import { loadSpot, openExternal, resolveDest, saveSpot, type PdfDest } from './pdfNavigation';
+import { INVERT_FILTER, PdfPage } from './PdfPage';
+import { PdfSidebar, sidebarWidth, type OutlineItem, type SidebarTab } from './PdfSidebar';
+import { TOOL_STRIP_CLASS, ToolButton, ToolDivider } from '../editor/FormatToolbar';
 
 const ZOOM_STEP = 1.2;
+/** Wheel/pinch delta → zoom factor exponent; deltas are clamped so a mouse notch isn't a leap. */
+const MAX_WHEEL_DELTA = 40;
+/** A full-size wheel notch (delta ≥ MAX_WHEEL_DELTA) zooms exactly one toolbar step. */
+const WHEEL_ZOOM_SENSITIVITY = Math.log(ZOOM_STEP) / MAX_WHEEL_DELTA;
+/** Each frame, wheel zoom covers this share of the way (in log space) to its target, so notches glide instead of jumping. */
+const WHEEL_ZOOM_EASE = 0.25;
+/** Close enough to the wheel target (as a log ratio) to snap and stop. */
+const WHEEL_ZOOM_SNAP = 0.002;
+/** Button zooms animate over this long. */
+const ZOOM_ANIMATION_MS = 180;
+/** Pages re-render crisp this long after the zoom stops changing; until then the old bitmap stretches. */
+const RENDER_SETTLE_MS = 150;
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 4;
 const PAGE_GAP_PX = 12;
-const RESIZE_THROTTLE_MS = 90;
 const SIDE_PADDING_PX = 16;
 /** Room for the scrollbar so "fit width" never causes a horizontal scroll. */
 const SCROLLBAR_ALLOWANCE_PX = 12;
-/** Render pages this far outside the viewport so scrolling never shows blanks. */
-const RENDER_MARGIN_PX = 800;
-// White pages on a black app are glaring — a plain CSS invert reads as "dark mode".
-const INVERT_FILTER = 'invert(0.92) hue-rotate(180deg)';
+/** ↑/↓ scroll this far per press. */
+const ARROW_SCROLL_PX = 80;
+/** A ←/→ jump counts as "in flight" this long, so quick repeats step on from its target. */
+const PAGE_KEY_SETTLE_MS = 600;
+/** Wheel events closer together than this are one stream (incl. trackpad momentum); zoom vs scroll is decided at its start. */
+const WHEEL_STREAM_GAP_MS = 200;
 
 /** Zoom per PDF path, kept for the session so switching tabs (which unmounts
  *  the viewer) doesn't reset it. Deliberately not persisted across launches. */
 const zoomByPath = new Map<string, number>();
+/** Thumbnail column open/closed, remembered for the session across viewers. */
+let isThumbnailsOpenDefault = true;
+/** Sidebar tab and two-page spread, likewise session-wide. */
+let sidebarTabDefault: SidebarTab = 'thumbnails';
+let isSpreadDefault = false;
 
-interface PageSize {
-  width: number;
-  height: number;
+function clampZoom(value: number): number {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 }
 
-interface PdfPageProps {
-  doc: PDFDocumentProxy;
-  pageNumber: number;
-  scale: number;
-  /** Page size at scale 1 — the first page's, until this page reports its own. */
-  baseSize: PageSize;
-  scroller: HTMLDivElement | null;
-  isInverted: boolean;
-  /** Active search text ('' = none) and which of this page's hits is the current one. */
-  query: string;
-  currentOrdinal: number | null;
-  /** Bumped on every search navigation so the current hit scrolls into view once per jump. */
-  focusNonce: number;
-  onContextMenu: (event: ReactMouseEvent, page: number) => void;
-}
-
-const CANCELLATION_ERRORS: ReadonlySet<string> = new Set(['RenderingCancelledException', 'AbortException']);
-
-/** One page: a fixed-size slot that only holds a rendered canvas while it is
- *  near the viewport, so a long document never keeps hundreds of canvases. */
-function PdfPage({ doc, pageNumber, scale, baseSize, scroller, isInverted, query, currentOrdinal, focusNonce, onContextMenu }: PdfPageProps) {
-  const slotRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const textRef = useRef<HTMLDivElement>(null);
-  const spansRef = useRef<HTMLElement[]>([]);
-  const lastFocusRef = useRef(0);
-  const [textVersion, setTextVersion] = useState(0);
-  const [isNear, setIsNear] = useState(false);
-  const [ownSize, setOwnSize] = useState<PageSize | null>(null);
-
-  useEffect(() => {
-    const slot = slotRef.current;
-    if (!slot || !scroller) return;
-    const observer = new IntersectionObserver(([entry]) => setIsNear(entry.isIntersecting), {
-      root: scroller,
-      rootMargin: `${RENDER_MARGIN_PX}px 0px`,
-    });
-    observer.observe(slot);
-    return () => observer.disconnect();
-  }, [scroller]);
-
-  useEffect(() => {
-    if (!isNear) return;
-    let isCancelled = false;
-    const cancels: (() => void)[] = [];
-
-    async function render() {
-      const page = await doc.getPage(pageNumber);
-      const canvas = canvasRef.current;
-      if (isCancelled || !canvas) return;
-      const natural = page.getViewport({ scale: 1 });
-      setOwnSize({ width: natural.width, height: natural.height });
-      const pixelRatio = window.devicePixelRatio || 1;
-      const viewport = page.getViewport({ scale: scale * pixelRatio });
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-      const task = page.render({ canvas, viewport });
-      cancels.push(() => task.cancel());
-      await Promise.all([task.promise, renderText(page)]);
-    }
-
-    /** Invisible, selectable text laid over the canvas (copy + search hits). */
-    async function renderText(page: PDFPageProxy) {
-      const container = textRef.current;
-      if (!container) return;
-      container.replaceChildren();
-      container.style.setProperty('--total-scale-factor', `${scale}`);
-      const textLayer = new TextLayer({
-        textContentSource: page.streamTextContent(),
-        container,
-        viewport: page.getViewport({ scale }),
-      });
-      cancels.push(() => textLayer.cancel());
-      await textLayer.render();
-      if (isCancelled) return;
-      spansRef.current = textLayer.textDivs;
-      setTextVersion((version) => version + 1);
-    }
-
-    render().catch((error: unknown) => {
-      // A cancelled render (zoom changed / scrolled away) is expected, not a
-      // failure: the canvas task rejects with RenderingCancelledException, the
-      // text layer's stream with AbortException — and once this effect has
-      // been cleaned up, whatever it rejects with is a cancellation.
-      if (isCancelled || (error instanceof Error && CANCELLATION_ERRORS.has(error.name))) return;
-      console.error(`[pdf] failed to render page ${pageNumber}`, error);
-    });
-    return () => {
-      isCancelled = true;
-      spansRef.current = [];
-      cancels.forEach((cancel) => cancel());
-    };
-  }, [doc, pageNumber, scale, isNear]);
-
-  useEffect(() => {
-    const mark = highlightSpans(spansRef.current, query, currentOrdinal);
-    if (!mark || focusNonce === lastFocusRef.current) return;
-    lastFocusRef.current = focusNonce;
-    mark.scrollIntoView({ block: 'center', inline: 'nearest' });
-  }, [query, currentOrdinal, focusNonce, textVersion]);
-
-  const size = ownSize ?? baseSize;
-  return (
-    <div
-      ref={slotRef}
-      data-page={pageNumber}
-      onContextMenu={(event) => onContextMenu(event, pageNumber)}
-      className="relative shrink-0 bg-white shadow-[0_0_0_1px_var(--border-subtle)]"
-      style={{ width: size.width * scale, height: size.height * scale }}
-    >
-      {isNear && (
-        <>
-          <canvas
-            ref={canvasRef}
-            className="block h-full w-full"
-            style={{ filter: isInverted ? INVERT_FILTER : undefined }}
-          />
-          <div ref={textRef} className="pdf-text-layer" />
-        </>
-      )}
-    </div>
-  );
+/** Spot on a page (fractions of its box) kept under the same pane point (`x`, `y`) across a zoom.
+ *  Page-relative because page gaps and centering margins don't scale with zoom. */
+interface ZoomAnchor {
+  x: number;
+  y: number;
+  page: string;
+  fx: number;
+  fy: number;
 }
 
 interface PdfViewerProps {
@@ -179,18 +98,26 @@ interface PdfViewerProps {
 }
 
 /** Dark, app-styled PDF viewer (pdf.js draws the pages; everything around
- *  them is ours). View-only — no annotation, no text layer. Zoom is a
+ *  them is ours). View-only: text selection and links, no annotation. Zoom is a
  *  multiplier on the fit-to-width scale, so resizing the pane keeps "fit". */
 export function PdfViewer({ path, children, scrollTarget, onCreateAnchor }: PdfViewerProps) {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const cancelSmoothScroll = useSmoothWheelScroll(useMemo(() => ({ current: scroller }), [scroller]), true);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [baseSize, setBaseSize] = useState<PageSize | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const [zoom, setZoom] = useState(() => zoomByPath.get(path) ?? 1);
   const [isInverted, setIsInverted] = useState(false);
+  const [isThumbnailsOpen, setIsThumbnailsOpen] = useState(isThumbnailsOpenDefault);
+  const zoomRef = useRef(zoom);
+  const scaleRef = useRef(0);
+  const zoomAnchorRef = useRef<ZoomAnchor | null>(null);
+  const zoomAnimationRef = useRef(0);
   const [currentPage, setCurrentPage] = useState(1);
   const scrollRatioRef = useRef(0);
+  const resizeSpotRef = useRef<ReadingSpot | null>(null);
+  const spreadSpotRef = useRef<ReadingSpot | null>(null);
   const pageTextsRef = useRef<Promise<string[][]> | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [pageDraft, setPageDraft] = useState<string | null>(null);
@@ -199,17 +126,32 @@ export function PdfViewer({ path, children, scrollTarget, onCreateAnchor }: PdfV
   const [counts, setCounts] = useState<number[]>([]);
   const [matchIndex, setMatchIndex] = useState(0);
   const [focusNonce, setFocusNonce] = useState(0);
+  const [isSpread, setIsSpread] = useState(isSpreadDefault);
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>(sidebarTabDefault);
+  const [outline, setOutline] = useState<OutlineItem[] | null>(null);
+  const [settleVersion, setSettleVersion] = useState(0);
+  /** Saved reading spot, applied once the pages are first laid out. */
+  const restoreRef = useRef<ReadingSpot | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Where a ←/→ jump is heading, so a quick repeat steps on from there, not from the page still in view. */
+  const pendingPageRef = useRef<{ page: number; until: number } | null>(null);
 
   useEffect(() => {
     let isCancelled = false;
     setDoc(null);
     setError(null);
-    setZoom(zoomByPath.get(path) ?? 1);
+    zoomRef.current = zoomByPath.get(path) ?? 1;
+    setZoom(zoomRef.current);
     setCurrentPage(1);
     scrollRatioRef.current = 0;
+    resizeSpotRef.current = null;
+    spreadSpotRef.current = null;
+    restoreRef.current = loadSpot(path);
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
     pageTextsRef.current = null;
     setCounts([]);
-    const task = getDocument({ url: convertFileSrc(path) });
+    setOutline(null);
+    const task = loadPdfDocument(path);
     task.promise
       .then(async (loaded) => {
         const first = await loaded.getPage(1);
@@ -227,47 +169,128 @@ export function PdfViewer({ path, children, scrollTarget, onCreateAnchor }: PdfV
     };
   }, [path]);
 
+  useEffect(() => () => {
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (!doc) return;
+    let isCancelled = false;
+    doc
+      .getOutline()
+      .then((loaded) => {
+        if (!isCancelled) setOutline(loaded && loaded.length > 0 ? loaded : null);
+      })
+      .catch((cause: unknown) => console.error('[pdf] failed to read the outline', cause));
+    return () => {
+      isCancelled = true;
+    };
+  }, [doc]);
+
   useEffect(() => {
     if (!scroller) return;
-    // Throttled: a re-fit re-renders the visible pages, and this fires every
-    // frame while the note pane animates or the divider is dragged.
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let latestWidth = 0;
+    // Unthrottled so pages track a sliding thumbnail column / note pane every frame:
+    // a re-fit only resizes the slots; the crisp re-render waits for renderScale to settle.
+    let observedWidth = 0;
+    let resizeTimer: ReturnType<typeof setTimeout> | undefined;
     const observer = new ResizeObserver(([entry]) => {
-      latestWidth = entry.contentRect.width;
-      timer ??= setTimeout(() => {
-        timer = null;
-        setContainerWidth(latestWidth);
-      }, RESIZE_THROTTLE_MS);
+      if (entry.contentRect.width === observedWidth) return;
+      observedWidth = entry.contentRect.width;
+      resizeSpotRef.current ??= readingSpot();
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { resizeSpotRef.current = null; }, RENDER_SETTLE_MS);
+      setContainerWidth(observedWidth);
     });
     observer.observe(scroller);
     return () => {
       observer.disconnect();
-      if (timer) clearTimeout(timer);
+      clearTimeout(resizeTimer);
+      resizeSpotRef.current = null;
     };
   }, [scroller]);
 
+  // A spread fits two pages (and the gap between them) across the width.
+  const columns = isSpread ? 2 : 1;
   const fitScale =
     baseSize && containerWidth > 0
-      ? (containerWidth - SIDE_PADDING_PX * 2 - SCROLLBAR_ALLOWANCE_PX) / baseSize.width
+      ? (containerWidth - SIDE_PADDING_PX * 2 - SCROLLBAR_ALLOWANCE_PX - (columns - 1) * PAGE_GAP_PX) / (baseSize.width * columns)
       : 0;
   const scale = fitScale * zoom;
+  const [settledScale, setSettledScale] = useState(0);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettledScale(scale), RENDER_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [scale]);
+  // First layout renders immediately instead of waiting to settle.
+  const renderScale = settledScale || scale;
 
-  // Keep the reading position when the scale changes (zoom buttons, pane resize).
+  // Zooms keep the point under the cursor fixed; the first layout restores the saved spot;
+  // other scale changes (pane resize) keep the reading position.
   useLayoutEffect(() => {
-    if (scroller) scroller.scrollTop = scrollRatioRef.current * scroller.scrollHeight;
-  }, [scroller, scale]);
+    if (!scroller) return;
+    const anchor = zoomAnchorRef.current;
+    zoomAnchorRef.current = null;
+    const restore = restoreRef.current;
+    const spreadSpot = spreadSpotRef.current;
+    spreadSpotRef.current = null;
+    const resizeSpot = resizeSpotRef.current;
+    const anchorSlot = anchor && scroller.querySelector<HTMLElement>(`[data-page="${anchor.page}"]`);
+    if (anchor && anchorSlot) {
+      const pane = scroller.getBoundingClientRect();
+      const box = anchorSlot.getBoundingClientRect();
+      scroller.scrollTop += box.top + anchor.fy * box.height - (pane.top + anchor.y);
+      scroller.scrollLeft += box.left + anchor.fx * box.width - (pane.left + anchor.x);
+    } else if (restore && scrollToSpot(restore.page, restore.fraction, 0)) {
+      restoreRef.current = null;
+    } else if (spreadSpot && scrollToSpot(spreadSpot.page, spreadSpot.fraction, 0)) {
+      resizeSpotRef.current = null;
+    } else if (resizeSpot && scrollToSpot(resizeSpot.page, resizeSpot.fraction, 0)) {
+      // Keep the same point on the page as its dimensions change.
+    } else {
+      scroller.scrollTop = scrollRatioRef.current * scroller.scrollHeight;
+    }
+    scaleRef.current = scale;
+  }, [scroller, scale, doc, isSpread]);
+
+  function pageSlots(): HTMLElement[] {
+    return Array.from(scroller?.querySelectorAll<HTMLElement>('[data-page]') ?? []);
+  }
+
+  /** The page at the view's top edge and how far down it that edge sits (a spread row counts as its first page). */
+  function readingSpot(): ReadingSpot | null {
+    if (!scroller) return null;
+    const top = scroller.getBoundingClientRect().top + scroller.clientTop;
+    let spot: ReadingSpot | null = null;
+    let rowTop = -1;
+    for (const slot of pageSlots()) {
+      const box = slot.getBoundingClientRect();
+      if (spot && box.top > top) break;
+      if (box.top !== rowTop) spot = { page: Number(slot.dataset.page), fraction: (top - box.top) / box.height };
+      rowTop = box.top;
+    }
+    return spot;
+  }
 
   function handleScroll() {
     if (!scroller) return;
     scrollRatioRef.current = scroller.scrollTop / scroller.scrollHeight;
     const probe = scroller.scrollTop + scroller.clientHeight / 3;
     let page = 1;
-    for (const slot of Array.from(scroller.querySelectorAll<HTMLElement>('[data-page]'))) {
+    let rowTop = -1;
+    for (const slot of pageSlots()) {
       if (slot.offsetTop > probe) break;
-      page = Number(slot.dataset.page);
+      // A spread row's pages share a top; the row counts as its left (first) page.
+      if (slot.offsetTop !== rowTop) page = Number(slot.dataset.page);
+      rowTop = slot.offsetTop;
     }
     setCurrentPage(page);
+    // Once scrolling settles: re-render the sharp high-zoom tiles and remember the spot.
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = setTimeout(() => {
+      setSettleVersion((version) => version + 1);
+      const spot = readingSpot();
+      if (spot && !restoreRef.current) saveSpot(path, spot);
+    }, RENDER_SETTLE_MS);
   }
 
   const activeQuery = query.trim() ? query : '';
@@ -304,9 +327,35 @@ export function PdfViewer({ path, children, scrollTarget, onCreateAnchor }: PdfV
     };
   }, [doc, activeQuery]);
 
+  /** Scrolls so the point `fraction` of the way down `page` sits `margin` px below the view's top.
+   *  False when that page isn't laid out yet. */
+  function scrollToSpot(page: number, fraction: number, margin = PAGE_GAP_PX, isSmooth = false): boolean {
+    const target = doc ? Math.min(doc.numPages, Math.max(1, page)) : page;
+    const slot = scroller?.querySelector<HTMLElement>(`[data-page="${target}"]`);
+    if (!scroller || !slot) return false;
+    const box = slot.getBoundingClientRect();
+    const top = scroller.scrollTop + box.top - scroller.getBoundingClientRect().top - scroller.clientTop;
+    scroller.scrollTo({ top: top + fraction * box.height - margin, behavior: isSmooth ? 'smooth' : 'auto' });
+    return true;
+  }
+
   function scrollToPage(page: number, isSmooth = false) {
-    const slot = scroller?.querySelector<HTMLElement>(`[data-page="${page}"]`);
-    if (scroller && slot) scroller.scrollTo({ top: slot.offsetTop - PAGE_GAP_PX, behavior: isSmooth ? 'smooth' : 'auto' });
+    scrollToSpot(page, 0, PAGE_GAP_PX, isSmooth);
+  }
+
+  /** Internal links and outline entries jump to their exact spot; external ones open in the browser. */
+  function followLink({ url, dest }: { url: string | null; dest: PdfDest | null }) {
+    if (!dest) {
+      if (url) openExternal(url);
+      return;
+    }
+    if (!doc) return;
+    resolveDest(doc, dest)
+      .then((target) => {
+        if (target) scrollToSpot(target.page, target.fraction ?? 0);
+        else console.warn('[pdf] link destination not found', dest);
+      })
+      .catch((cause: unknown) => console.error('[pdf] failed to resolve a link destination', cause));
   }
 
   const isLaidOut = scale > 0;
@@ -376,79 +425,249 @@ export function PdfViewer({ path, children, scrollTarget, onCreateAnchor }: PdfV
     setQuery('');
   }
 
-  function updateZoom(next: number) {
-    zoomByPath.set(path, next);
-    setZoom(next);
+  /** The page slot containing (or, in a gap, closest to) a client point. */
+  function nearestSlot(clientX: number, clientY: number): HTMLElement | null {
+    let best: HTMLElement | null = null;
+    let bestDistance = Infinity;
+    for (const slot of pageSlots()) {
+      const box = slot.getBoundingClientRect();
+      const dx = Math.max(box.left - clientX, 0, clientX - box.right);
+      const dy = Math.max(box.top - clientY, 0, clientY - box.bottom);
+      const distance = dx * dx + dy * dy;
+      if (distance < bestDistance) {
+        best = slot;
+        bestDistance = distance;
+      }
+    }
+    return best;
   }
 
-  function zoomBy(factor: number) {
-    updateZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor)));
+  /** Sets zoom, anchored at a client point (default: the pane's center). */
+  function setZoomAt(next: number, clientX?: number, clientY?: number) {
+    const clamped = clampZoom(next);
+    if (clamped === zoomRef.current) return;
+    if (scroller && scaleRef.current > 0 && !zoomAnchorRef.current) {
+      const rect = scroller.getBoundingClientRect();
+      const px = clientX ?? rect.left + rect.width / 2;
+      const py = clientY ?? rect.top + rect.height / 2;
+      const slot = nearestSlot(px, py);
+      if (slot) {
+        const box = slot.getBoundingClientRect();
+        zoomAnchorRef.current = {
+          x: px - rect.left,
+          y: py - rect.top,
+          page: slot.dataset.page ?? '',
+          fx: (px - box.left) / box.width,
+          fy: (py - box.top) / box.height,
+        };
+      }
+    }
+    zoomRef.current = clamped;
+    zoomByPath.set(path, clamped);
+    setZoom(clamped);
   }
 
-  // Pinch / Cmd+scroll zooms; a plain wheel scrolls. Non-passive so it can preventDefault.
+  /** Eases from the current zoom to `target` (toolbar buttons), then runs `onDone`. */
+  function animateZoomTo(target: number, onDone?: () => void) {
+    cancelAnimationFrame(zoomAnimationRef.current);
+    const from = zoomRef.current;
+    const to = clampZoom(target);
+    const start = performance.now();
+    function step(now: number) {
+      const t = Math.min(1, (now - start) / ZOOM_ANIMATION_MS);
+      const eased = 1 - (1 - t) ** 3;
+      setZoomAt(from * (to / from) ** eased);
+      if (t < 1) zoomAnimationRef.current = requestAnimationFrame(step);
+      else onDone?.();
+    }
+    zoomAnimationRef.current = requestAnimationFrame(step);
+  }
+
+  useEffect(() => () => cancelAnimationFrame(zoomAnimationRef.current), []);
+
+  // Pinch / Cmd+scroll zoom continuously; a plain wheel scrolls. Non-passive so it can preventDefault.
+  // WebKit (Tauri on macOS) reports trackpad pinch as gesture events, other engines as ctrl+wheel.
   useEffect(() => {
     if (!scroller) return;
+    let gestureStartZoom: number | null = null;
+    let lastWheelAt = Number.NEGATIVE_INFINITY;
+    let isZoomStream = false;
+    /** Where wheel zoom is easing to, and the cursor point it stays anchored at. */
+    let wheelTarget: number | null = null;
+    let wheelX = 0;
+    let wheelY = 0;
+    function stepWheelZoom() {
+      if (wheelTarget === null) return;
+      const current = zoomRef.current;
+      const isDone = Math.abs(Math.log(wheelTarget / current)) < WHEEL_ZOOM_SNAP;
+      setZoomAt(isDone ? wheelTarget : current * (wheelTarget / current) ** WHEEL_ZOOM_EASE, wheelX, wheelY);
+      if (isDone) wheelTarget = null;
+      else zoomAnimationRef.current = requestAnimationFrame(stepWheelZoom);
+    }
     function handleWheel(event: WheelEvent) {
-      if (!event.ctrlKey && !event.metaKey) return;
+      // Latch zoom vs scroll per stream, so pressing Cmd (e.g. Cmd+Tab) during momentum doesn't turn it into a zoom.
+      if (event.timeStamp - lastWheelAt > WHEEL_STREAM_GAP_MS) isZoomStream = event.ctrlKey || event.metaKey;
+      lastWheelAt = event.timeStamp;
+      if (!isZoomStream) return;
       event.preventDefault();
-      zoomBy(event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+      if (gestureStartZoom !== null) return;
+      const delta = Math.max(-MAX_WHEEL_DELTA, Math.min(MAX_WHEEL_DELTA, event.deltaY));
+      wheelTarget = clampZoom((wheelTarget ?? zoomRef.current) * Math.exp(-delta * WHEEL_ZOOM_SENSITIVITY));
+      wheelX = event.clientX;
+      wheelY = event.clientY;
+      cancelAnimationFrame(zoomAnimationRef.current);
+      zoomAnimationRef.current = requestAnimationFrame(stepWheelZoom);
+    }
+    function handleGestureStart(event: Event) {
+      event.preventDefault();
+      cancelAnimationFrame(zoomAnimationRef.current);
+      wheelTarget = null;
+      gestureStartZoom = zoomRef.current;
+    }
+    function handleGestureChange(event: Event) {
+      event.preventDefault();
+      const gesture = event as Event & { scale: number; clientX: number; clientY: number };
+      if (gestureStartZoom !== null) setZoomAt(gestureStartZoom * gesture.scale, gesture.clientX, gesture.clientY);
+    }
+    function handleGestureEnd(event: Event) {
+      event.preventDefault();
+      gestureStartZoom = null;
     }
     scroller.addEventListener('wheel', handleWheel, { passive: false });
-    return () => scroller.removeEventListener('wheel', handleWheel);
-  }, [scroller, zoom, path]);
+    scroller.addEventListener('gesturestart', handleGestureStart);
+    scroller.addEventListener('gesturechange', handleGestureChange);
+    scroller.addEventListener('gestureend', handleGestureEnd);
+    return () => {
+      scroller.removeEventListener('wheel', handleWheel);
+      scroller.removeEventListener('gesturestart', handleGestureStart);
+      scroller.removeEventListener('gesturechange', handleGestureChange);
+      scroller.removeEventListener('gestureend', handleGestureEnd);
+    };
+  }, [scroller, path]);
+
+  function toggleThumbnails() {
+    isThumbnailsOpenDefault = !isThumbnailsOpen;
+    setIsThumbnailsOpen(isThumbnailsOpenDefault);
+  }
+
+  function changeSidebarTab(tab: SidebarTab) {
+    sidebarTabDefault = tab;
+    setSidebarTab(tab);
+  }
+
+  function toggleSpread() {
+    cancelSmoothScroll.current();
+    if (scroller) scroller.scrollTo({ top: scroller.scrollTop, behavior: 'instant' });
+    spreadSpotRef.current = readingSpot();
+    isSpreadDefault = !isSpread;
+    setIsSpread(isSpreadDefault);
+  }
+
+  /** Zooms so the whole current page fits the pane, then brings its top into view. */
+  function fitWholePage() {
+    if (!scroller || !baseSize || fitScale <= 0) return;
+    const heightFit = (scroller.clientHeight - PAGE_GAP_PX * 2) / (baseSize.height * fitScale);
+    const page = currentPage;
+    animateZoomTo(Math.min(1, heightFit), () => scrollToPage(page, true));
+  }
+
+  /** ←/→ step a page (a spread row in spread mode); ↑/↓ scroll — both smoothly. */
+  function handleArrowKey(event: ReactKeyboardEvent) {
+    if (!scroller || !doc) return;
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      scroller.scrollBy({ top: event.key === 'ArrowDown' ? ARROW_SCROLL_PX : -ARROW_SCROLL_PX, behavior: 'smooth' });
+      return;
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const now = performance.now();
+    const pending = pendingPageRef.current;
+    const from = pending && pending.until > now ? pending.page : currentPage;
+    const step = (event.key === 'ArrowRight' ? 1 : -1) * columns;
+    const page = Math.min(doc.numPages, Math.max(1, from + step));
+    pendingPageRef.current = { page, until: now + PAGE_KEY_SETTLE_MS };
+    scrollToPage(page, true);
+  }
+
+  function handleKeyDown(event: ReactKeyboardEvent) {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'f') {
+      event.preventDefault();
+      setIsSearchOpen(true);
+      searchInputRef.current?.select();
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    // Arrow keys keep their meaning while typing (search box, page number).
+    if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    handleArrowKey(event);
+  }
+
+  const rows = doc ? Array.from({ length: Math.ceil(doc.numPages / columns) }, (_, row) => row * columns + 1) : [];
 
   return (
     <div
       tabIndex={-1}
-      onKeyDown={(event) => {
-        if ((event.metaKey || event.ctrlKey) && event.key === 'f') {
-          event.preventDefault();
-          setIsSearchOpen(true);
-          searchInputRef.current?.select();
-        }
-      }}
+      onKeyDown={handleKeyDown}
       className="flex h-full min-w-0 flex-1 flex-col bg-bg outline-none"
     >
-      <div className="flex shrink-0 items-center gap-0.5 border-b border-border-subtle px-2 py-1">
-        <PacketIconButton title="zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)} isDisabled={!doc}>
-          <MagnifyingGlassMinus size={15} />
-        </PacketIconButton>
-        <span className="w-10 text-center text-fg-muted" style={{ fontSize: '0.72rem' }}>
-          {doc ? `${Math.round(scale * 100)}%` : ''}
-        </span>
-        <PacketIconButton title="zoom in" onClick={() => zoomBy(ZOOM_STEP)} isDisabled={!doc}>
-          <MagnifyingGlassPlus size={15} />
-        </PacketIconButton>
-        <PacketIconButton title="fit width" onClick={() => updateZoom(1)} isDisabled={!doc}>
-          <ArrowsOutLineHorizontal size={15} />
-        </PacketIconButton>
-        <PacketIconButton title={isInverted ? 'normal colors' : 'invert colors'} onClick={() => setIsInverted((value) => !value)}>
-          <CircleHalf size={15} weight={isInverted ? 'fill' : 'regular'} />
-        </PacketIconButton>
-        <PacketIconButton title="find in pdf" onClick={() => setIsSearchOpen((isOpen) => !isOpen)} isDisabled={!doc}>
-          <MagnifyingGlass size={15} weight={isSearchOpen ? 'bold' : 'regular'} />
-        </PacketIconButton>
-        <PacketIconButton title="reveal in finder" onClick={() => void revealItemInDir(path)}>
-          <FolderOpen size={15} />
-        </PacketIconButton>
-        {doc && (
-          <span className="ml-2 flex items-center gap-1 text-fg-faint" style={{ fontSize: '0.72rem' }}>
-            <input
-              aria-label="page number"
-              value={pageDraft ?? String(currentPage)}
-              onFocus={(event) => event.currentTarget.select()}
-              onChange={(event) => setPageDraft(event.target.value)}
-              onBlur={() => setPageDraft(null)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') goToPage(pageDraft ?? '');
-                if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
-              }}
-              className="w-8 border-b border-transparent bg-transparent text-center text-fg-muted outline-none focus:border-border-strong"
-            />
-            / {doc.numPages}
+      <div role="toolbar" aria-label="PDF controls" className={`${TOOL_STRIP_CLASS} gap-1`}>
+        <ToolButton
+          label={isThumbnailsOpen ? 'Hide thumbnails' : 'Show thumbnails'}
+          Icon={SidebarSimple}
+          onRun={toggleThumbnails}
+          isActive={isThumbnailsOpen}
+          isDisabled={!doc}
+        />
+        {/* mx-auto, not justify-center: stays centered but scrolls from the left edge when too narrow. */}
+        <div className="mx-auto flex w-max items-center gap-0.5">
+          <ToolButton label="Zoom out" Icon={MagnifyingGlassMinus} onRun={() => animateZoomTo(zoomRef.current / ZOOM_STEP)} isDisabled={!doc} />
+          <span className="w-12 shrink-0 text-center text-fg-muted tabular-nums" style={{ fontSize: 'var(--font-size-sm)' }}>
+            {doc ? `${Math.round(scale * 100)}%` : ''}
           </span>
-        )}
-        <div className="ml-auto flex items-center gap-1">{children}</div>
+          <ToolButton label="Zoom in" Icon={MagnifyingGlassPlus} onRun={() => animateZoomTo(zoomRef.current * ZOOM_STEP)} isDisabled={!doc} />
+          <ToolButton label="Fit width" Icon={ArrowsOutLineHorizontal} onRun={() => animateZoomTo(1)} isDisabled={!doc} />
+          <ToolButton label="Fit whole page" Icon={FrameCorners} onRun={fitWholePage} isDisabled={!doc} />
+          <ToolButton
+            label={isSpread ? 'Single pages' : 'Two-page spread'}
+            Icon={BookOpen}
+            onRun={toggleSpread}
+            isActive={isSpread}
+            isDisabled={!doc}
+          />
+          <ToolDivider />
+          <ToolButton
+            label={isInverted ? 'Normal colors' : 'Invert colors'}
+            Icon={CircleHalf}
+            onRun={() => setIsInverted((value) => !value)}
+            isActive={isInverted}
+          />
+          <ToolButton label="Find in PDF" Icon={MagnifyingGlass} onRun={() => setIsSearchOpen((isOpen) => !isOpen)} isActive={isSearchOpen} isDisabled={!doc} />
+          <ToolButton label="Reveal in Finder" Icon={FolderOpen} onRun={() => void revealItemInDir(path)} />
+          {doc && (
+            <>
+              <ToolDivider />
+              <span className="flex shrink-0 items-center gap-1 text-fg-muted tabular-nums" style={{ fontSize: 'var(--font-size-sm)' }}>
+                <input
+                  aria-label="page number"
+                  value={pageDraft ?? String(currentPage)}
+                  onFocus={(event) => event.currentTarget.select()}
+                  onChange={(event) => setPageDraft(event.target.value)}
+                  onBlur={() => setPageDraft(null)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') goToPage(pageDraft ?? '');
+                    if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
+                  }}
+                  className="bg-white px-1 text-center leading-tight text-black outline-none focus:ring-1 focus:ring-accent-link"
+                  // Hug the digits (box-sizing is border-box, so add the 2×4px padding).
+                  style={{ width: `calc(${Math.max(1, (pageDraft ?? String(currentPage)).length)}ch + 8px)` }}
+                />
+                / {doc.numPages}
+              </span>
+            </>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">{children}</div>
       </div>
       {isSearchOpen && (
         <div className="flex shrink-0 items-center gap-1 border-b border-border-subtle px-2 py-1">
@@ -463,56 +682,98 @@ export function PdfViewer({ path, children, scrollTarget, onCreateAnchor }: PdfV
             }}
             placeholder="find in pdf"
             className="min-w-0 flex-1 bg-transparent text-fg-prominent outline-none placeholder:text-fg-faint"
-            style={{ fontSize: '0.78rem' }}
+            style={{ fontSize: 'var(--font-size-sm)' }}
           />
-          <span className="text-fg-faint" style={{ fontSize: '0.72rem' }}>
+          <span className="text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
             {activeQuery ? `${totalMatches === 0 ? 0 : matchIndex + 1} / ${totalMatches}` : ''}
           </span>
           <PacketIconButton title="previous match" onClick={() => stepMatch(-1)} isDisabled={totalMatches === 0}>
-            <CaretUp size={14} />
+            <CaretUp size={ICON_SIZE.md} />
           </PacketIconButton>
           <PacketIconButton title="next match" onClick={() => stepMatch(1)} isDisabled={totalMatches === 0}>
-            <CaretDown size={14} />
+            <CaretDown size={ICON_SIZE.md} />
           </PacketIconButton>
           <PacketIconButton title="close search" onClick={closeSearch}>
-            <X size={14} />
+            <X size={ICON_SIZE.md} />
           </PacketIconButton>
         </div>
       )}
-      <div
-        ref={setScroller}
-        onScroll={handleScroll}
-        className="pdf-scroll relative flex min-h-0 flex-1 flex-col items-center overflow-auto"
-        style={{ gap: PAGE_GAP_PX, padding: `${PAGE_GAP_PX}px ${SIDE_PADDING_PX}px` }}
-      >
-        {error && (
-          <span className="mt-6 text-accent-link-broken" style={{ fontSize: '0.8rem' }}>
-            [couldn't open this PDF: {error}]
-          </span>
-        )}
-        {!doc && !error && (
-          <span className="mt-6 text-fg-faint" style={{ fontSize: '0.8rem' }}>
-            loading…
-          </span>
-        )}
-        {doc &&
-          baseSize &&
-          scale > 0 &&
-          Array.from({ length: doc.numPages }, (_, index) => (
-            <PdfPage
-              key={index + 1}
-              doc={doc}
-              pageNumber={index + 1}
-              scale={scale}
-              baseSize={baseSize}
-              scroller={scroller}
-              isInverted={isInverted}
-              query={activeQuery}
-              currentOrdinal={located?.page === index + 1 ? located.ordinal : null}
-              focusNonce={focusNonce}
-              onContextMenu={handlePageContextMenu}
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {doc && baseSize && (
+          <>
+            {/* Spacer: pushes the pages aside only when the column is pinned open. */}
+            <div
+              className="shrink-0 transition-[width] duration-panel ease-panel"
+              style={{ width: isThumbnailsOpen ? sidebarWidth(sidebarTab, outline !== null) : 0 }}
             />
-          ))}
+            {/* The column floats over the spacer and slides in step with it. */}
+            <div
+              inert={!isThumbnailsOpen}
+              className="absolute inset-y-0 left-0 z-10 bg-bg transition-transform duration-panel ease-panel"
+              style={{ transform: isThumbnailsOpen ? 'translateX(0)' : 'translateX(-100%)' }}
+            >
+              <PdfSidebar
+                doc={doc}
+                baseSize={baseSize}
+                currentPage={currentPage}
+                matchCounts={activeQuery ? counts : []}
+                isInverted={isInverted}
+                invertFilter={INVERT_FILTER}
+                outline={outline}
+                tab={sidebarTab}
+                onTabChange={changeSidebarTab}
+                onSelectPage={(page) => scrollToPage(page)}
+                onSelectOutline={followLink}
+              />
+            </div>
+          </>
+        )}
+        <div
+          // Auto margins (not items-center) center pages: once a zoomed page is wider than the pane they
+          // collapse to 0, so the overflow is all on the right and the left edge stays scrollable.
+          ref={setScroller}
+          onScroll={handleScroll}
+          onWheel={() => { resizeSpotRef.current = null; }}
+          className="pdf-scroll relative flex min-h-0 min-w-0 flex-1 flex-col items-start overflow-auto [&>*]:mx-auto"
+          style={{ gap: PAGE_GAP_PX, padding: `${PAGE_GAP_PX}px ${SIDE_PADDING_PX}px`, overflowAnchor: 'none' }}
+        >
+          {error && (
+            <span className="mt-6 text-accent-link-broken" style={{ fontSize: 'var(--font-size-sm)' }}>
+              [couldn't open this PDF: {error}]
+            </span>
+          )}
+          {!doc && !error && (
+            <span className="mt-6 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
+              loading…
+            </span>
+          )}
+          {doc &&
+            baseSize &&
+            scale > 0 &&
+            rows.map((first) => (
+              // One page per row, or a spread pair (1-2, 3-4, …).
+              <div key={first} className="flex shrink-0 items-start" style={{ gap: PAGE_GAP_PX }}>
+                {Array.from({ length: Math.min(columns, doc.numPages - first + 1) }, (_, offset) => first + offset).map((pageNumber) => (
+                  <PdfPage
+                    key={pageNumber}
+                    doc={doc}
+                    pageNumber={pageNumber}
+                    scale={scale}
+                    renderScale={renderScale}
+                    baseSize={baseSize}
+                    scroller={scroller}
+                    settleVersion={settleVersion}
+                    isInverted={isInverted}
+                    query={activeQuery}
+                    currentOrdinal={located?.page === pageNumber ? located.ordinal : null}
+                    focusNonce={focusNonce}
+                    onContextMenu={handlePageContextMenu}
+                    onLink={followLink}
+                  />
+                ))}
+              </div>
+            ))}
+        </div>
       </div>
       {menu && menuItems.length > 0 && (
         <ContextMenu x={menu.x} y={menu.y} items={menuItems} onClose={() => setMenu(null)} />

@@ -3,7 +3,7 @@ import type { EditorState } from '@codemirror/state';
 import { Anchor } from '@phosphor-icons/react';
 import { Editor } from '../editor/Editor';
 import { getEditorView } from '../editor/editorRegistry';
-import { PacketIconButton } from '../layout/SidebarPacket';
+import { ToolButton } from '../editor/FormatToolbar';
 import { PdfViewer } from './PdfViewer';
 import { anchorText, findAnchorPage } from './pdfAnchors';
 import { notePathForPdf } from './pdfFiles';
@@ -150,18 +150,19 @@ export function PdfView({ pdfPath, hasNote, vaultRoot, onNavigate, onRenameTitle
           onCreateAnchor={readOnly ? undefined : createAnchor}
         >
           {hasNote && (
-            <PacketIconButton
-              title={isAutoScroll ? 'anchor scrolling: on' : 'anchor scrolling: off'}
-              onClick={toggleAutoScroll}
-            >
-              <Anchor size={15} weight={isAutoScroll ? 'fill' : 'regular'} className={isAutoScroll ? 'text-accent-tag' : ''} />
-            </PacketIconButton>
+            <ToolButton
+              label={isAutoScroll ? 'Anchor scrolling: on' : 'Anchor scrolling: off'}
+              Icon={Anchor}
+              onRun={toggleAutoScroll}
+              isActive={isAutoScroll}
+              iconColor={isAutoScroll ? 'var(--accent-tag)' : undefined}
+            />
           )}
           <button
             type="button"
             onClick={() => (hasNote ? toggleNote() : onAddNote())}
             className="border border-border px-2 py-0.5 text-fg-muted transition-colors duration-panel ease-panel hover:border-border-strong hover:text-fg-prominent"
-            style={{ fontSize: '0.75rem' }}
+            style={{ fontSize: 'var(--font-size-sm)' }}
           >
             {!hasNote ? '+ add note' : isNoteHidden ? 'show note' : 'hide note'}
           </button>

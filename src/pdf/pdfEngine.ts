@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { isLabPath } from '../lab/labFormat';
 import { getDb } from '../db/client';
 import type { NoteSummary } from '../db/queries/notes';
 import { moveNoteToFolder } from '../vault/folderEngine';
@@ -6,21 +7,16 @@ import { dirname, titleFromPath } from '../vault/noteTitle';
 import { renameNote } from '../vault/renameEngine';
 import { syncFile, syncRemoved, toRelativePath } from '../vault/syncEngine';
 import { isPdfPath, notePathForPdf } from './pdfFiles';
+import type { VaultFile } from '../vault/types';
 
-/** Raw shape of `list_vault_files` — serde leaves the keys snake_case. */
-interface DiskFile {
-  path: string;
-  modified_ms: number;
-  size: number;
-}
 
 /** PDFs aren't indexed (they have no text to parse) — they come straight
  *  from the same disk walk reconciliation uses, shaped as NoteSummary so the
  *  folder tree and tab bar treat them like any other row. `id` is the path. */
 export async function listPdfSummaries(vaultRoot: string): Promise<NoteSummary[]> {
-  const files = await invoke<DiskFile[]>('list_vault_files', { root: vaultRoot });
+  const files = await invoke<VaultFile[]>('list_vault_files', { root: vaultRoot });
   return files
-    .filter((file) => isPdfPath(file.path))
+    .filter((file) => isPdfPath(file.path) && !isLabPath(toRelativePath(vaultRoot, file.path)))
     .map((file) => {
       const path = toRelativePath(vaultRoot, file.path);
       return {
