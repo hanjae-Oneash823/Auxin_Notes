@@ -455,7 +455,7 @@ export function FileSearcherOverlay() {
                 className="absolute inset-0"
               >
                 {!root || filtered.length === 0 ? (
-                  <div className="flex h-full items-center justify-center text-white/50" style={{ fontSize: '0.85rem' }}>
+                  <div className="flex h-full items-center justify-center text-white/50" style={{ fontSize: 'var(--font-size-md)' }}>
                     <span className="border border-white/25 bg-black px-2 py-0.5">{root ? 'no matches' : 'no vault open'}</span>
                   </div>
                 ) : (
@@ -468,7 +468,7 @@ export function FileSearcherOverlay() {
                     {isCounterShown && (
                       <span
                         className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap bg-black px-2 py-0.5 leading-4 tabular-nums text-white/40"
-                        style={{ right: COUNTER_RIGHT, fontSize: '0.68rem' }}
+                        style={{ right: COUNTER_RIGHT, fontSize: 'var(--font-size-xs)' }}
                       >
                         {focus + 1 - counterBase} / {filtered.length - counterBase}
                       </span>

@@ -47,7 +47,7 @@ export function FileSearcherHeader({ vaultName, folderPath, filterText }: FileSe
           <motion.div key="filter" className={SLOT_CLASS} {...CROSSFADE}>
             <span
               className="inline-flex max-w-full items-center gap-0.5 whitespace-pre border border-white/80 bg-black px-2 py-0.5 leading-4 text-white"
-              style={{ fontSize: '0.85rem' }}
+              style={{ fontSize: 'var(--font-size-md)' }}
             >
               {filterText}
               <span className="h-[1em] w-px shrink-0 animate-pulse bg-white" />
@@ -57,7 +57,7 @@ export function FileSearcherHeader({ vaultName, folderPath, filterText }: FileSe
           <motion.div key="crumb" className={SLOT_CLASS} {...CROSSFADE}>
             <span
               className="max-w-full truncate bg-black px-2 py-0.5 leading-4 text-white/35"
-              style={{ fontSize: '0.72rem' }}
+              style={{ fontSize: 'var(--font-size-xs)' }}
             >
               {segments.map((segment, index) => (
                 <Fragment key={index}>

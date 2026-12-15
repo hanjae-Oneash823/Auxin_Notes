@@ -152,7 +152,7 @@ export function FileSearcherNode({ item, offset, scrollDirection }: FileSearcher
         {item.kind === 'folder' && item.node.noteCount > 0 && (
           <motion.span
             className="font-bold leading-none tabular-nums"
-            style={{ fontSize: '0.62rem' }}
+            style={{ fontSize: 'var(--font-size-2xs)' }}
             initial={false}
             animate={{ color: inkColor }}
             transition={NODE_TRANSITION}
@@ -182,7 +182,7 @@ export function FileSearcherNode({ item, offset, scrollDirection }: FileSearcher
             className="leading-none"
             // A text "+" sits on the font's math axis, a little below its line
             // box's middle — so flex centering alone leaves it low in the circle.
-            style={{ fontSize: '0.95rem', y: '-0.07em' }}
+            style={{ fontSize: 'var(--font-size-md)', y: '-0.07em' }}
             initial={false}
             animate={{ color: inkColor }}
             transition={NODE_TRANSITION}
@@ -193,7 +193,7 @@ export function FileSearcherNode({ item, offset, scrollDirection }: FileSearcher
       </motion.div>
       <motion.span
         className="flex shrink-0 items-baseline gap-2 border bg-black px-2 py-0.5 text-left text-white"
-        style={{ fontSize: '0.72rem', maxWidth: CHIP_MAX_WIDTH }}
+        style={{ fontSize: 'var(--font-size-xs)', maxWidth: CHIP_MAX_WIDTH }}
         initial={false}
         animate={{
           borderColor: isFocused ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0)',
