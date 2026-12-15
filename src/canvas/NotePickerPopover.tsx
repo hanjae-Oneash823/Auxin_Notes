@@ -118,11 +118,11 @@ export function NotePickerPopover({ vaultRoot, kind, x, y, onSelect, onClose }: 
         }}
         placeholder={kind === 'pdf' ? 'search PDFs…' : kind === 'canvas' ? 'search canvases…' : 'search notes…'}
         className="border-b border-border bg-bg px-2 py-1.5 text-fg-prominent outline-none"
-        style={{ fontSize: '0.9rem' }}
+        style={{ fontSize: 'var(--font-size-md)' }}
       />
       <div className="max-h-[240px] overflow-y-auto py-1">
         {results.length === 0 && (
-          <div className="px-2 py-1.5 text-fg-faint" style={{ fontSize: '0.84rem' }}>
+          <div className="px-2 py-1.5 text-fg-faint" style={{ fontSize: 'var(--font-size-md)' }}>
             no matches
           </div>
         )}
@@ -136,7 +136,7 @@ export function NotePickerPopover({ vaultRoot, kind, x, y, onSelect, onClose }: 
             className={`block w-full truncate px-2 py-1.5 text-left transition-colors duration-panel ease-panel ${
               index === highlightIndex ? 'bg-border-subtle text-fg-prominent' : 'text-fg-muted hover:bg-border-subtle hover:text-fg-prominent'
             }`}
-            style={{ fontSize: '0.9rem' }}
+            style={{ fontSize: 'var(--font-size-md)' }}
           >
             {row.title}
           </button>

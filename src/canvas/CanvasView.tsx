@@ -16,7 +16,7 @@ import { useArrowRoutes } from './useArrowRoutes';
 import { CanvasArrow, CanvasArrowDefs } from './CanvasArrow';
 import { CanvasCard } from './CanvasCard';
 import { ImagePreview } from './ImagePreview';
-import { ContextMenu, type ContextMenuItem } from '../layout/ContextMenu';
+import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
 import { buildArrowMenu, buildBackgroundMenu, buildCardMenu, buildGroupMenu } from './canvasContextMenu';
 import { GroupFrame } from './GroupFrame';
 import { descendantCardIds, dropTargets, groupDepths, groupFrames, indexGroups, parentMap } from './groupGeometry';
@@ -73,6 +73,7 @@ import { treeLayout } from './treeLayout';
 import { radialLayout } from './radialLayout';
 import { layoutWithGroups, type LevelLayout } from './groupLayout';
 import { Planet, TreeStructure } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { withGroupClearance } from './groupClearance';
 import { rotatePositions } from './rotateLayout';
 import { NotePickerPopover } from './NotePickerPopover';
@@ -1295,9 +1296,9 @@ export function CanvasView({ path, vaultRoot, isReadOnly, onNavigate, onSynced }
   function openArrangeMenu(anchor: Point) {
     menuIdRef.current += 1;
     const items: ContextMenuItem[] = [
-      { label: 'Tree, top to bottom', icon: <TreeStructure size={13} />, onSelect: () => handleArrange('tree-down') },
-      { label: 'Tree, left to right', icon: <TreeStructure size={13} style={{ transform: 'rotate(-90deg)' }} />, onSelect: () => handleArrange('tree-right') },
-      { label: 'Radial', icon: <Planet size={13} />, onSelect: () => handleArrange('radial') },
+      { label: 'Tree, top to bottom', icon: <TreeStructure size={ICON_SIZE.sm} />, onSelect: () => handleArrange('tree-down') },
+      { label: 'Tree, left to right', icon: <TreeStructure size={ICON_SIZE.sm} style={{ transform: 'rotate(-90deg)' }} />, onSelect: () => handleArrange('tree-right') },
+      { label: 'Radial', icon: <Planet size={ICON_SIZE.sm} />, onSelect: () => handleArrange('radial') },
     ];
     setMenu({ id: menuIdRef.current, x: anchor.x, y: anchor.y, items });
   }
@@ -1488,14 +1489,14 @@ export function CanvasView({ path, vaultRoot, isReadOnly, onNavigate, onSynced }
 
   if (loadError) {
     return (
-      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: '0.78rem' }}>
+      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
         failed to load canvas: {loadError}
       </div>
     );
   }
   if (!doc) {
     return (
-      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: '0.78rem' }}>
+      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
         loading canvas…
       </div>
     );
@@ -1652,7 +1653,7 @@ export function CanvasView({ path, vaultRoot, isReadOnly, onNavigate, onSynced }
             onPointerDown={(event) => event.stopPropagation()}
             placeholder="label…"
             className="absolute border border-border-strong bg-bg px-1.5 py-0.5 text-center text-fg-prominent outline-none"
-            style={{ left: arrowLabelEdit.x - ARROW_LABEL_INPUT_WIDTH / 2, top: arrowLabelEdit.y - 26, width: ARROW_LABEL_INPUT_WIDTH, fontSize: '0.85rem' }}
+            style={{ left: arrowLabelEdit.x - ARROW_LABEL_INPUT_WIDTH / 2, top: arrowLabelEdit.y - 26, width: ARROW_LABEL_INPUT_WIDTH, fontSize: 'var(--font-size-md)' }}
           />
         )}
         {titlePrompt && (
@@ -1668,7 +1669,7 @@ export function CanvasView({ path, vaultRoot, isReadOnly, onNavigate, onSynced }
             onBlur={commitTitlePrompt}
             placeholder="note title…"
             className="absolute border border-border-strong bg-bg px-1.5 py-1 text-fg-prominent outline-none"
-            style={{ left: titlePrompt.x, top: titlePrompt.y, width: DEFAULT_CARD_WIDTH, fontSize: '0.9rem' }}
+            style={{ left: titlePrompt.x, top: titlePrompt.y, width: DEFAULT_CARD_WIDTH, fontSize: 'var(--font-size-md)' }}
           />
         )}
       </div>
@@ -1689,7 +1690,7 @@ export function CanvasView({ path, vaultRoot, isReadOnly, onNavigate, onSynced }
         />
       )}
       <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-3">
-        <span className="text-fg-faint tracking-label uppercase" style={{ fontSize: '0.76rem' }}>
+        <span className="text-fg-faint tracking-label uppercase" style={{ fontSize: 'var(--font-size-sm)' }}>
           [canvas{isReadOnly ? ' · reading' : ''}]
         </span>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { ArrowsOutCardinal, FilePdf, FileText, Stack, TrashSimple } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import type { CanvasCard as CanvasCardData } from '../vault/canvasTypes';
 import { CardTextEditor } from './CardTextEditor';
 import { CanvasThumbnail } from './CanvasThumbnail';
@@ -265,7 +266,7 @@ export function CanvasCard({
           title="Delete card"
           className="pointer-events-auto text-fg-faint hover:text-accent-link-broken"
         >
-          <TrashSimple size={11} />
+          <TrashSimple size={ICON_SIZE.xs} />
         </button>
       </div>
       )}
@@ -345,7 +346,7 @@ export function CanvasCard({
                 }}
                 className="block w-full resize-none overflow-hidden border-t bg-transparent px-1.5 py-1 text-center text-fg-muted outline-none placeholder:text-fg-faint"
                 style={{
-                  fontSize: '0.85rem',
+                  fontSize: 'var(--font-size-md)',
                   lineHeight: 1.35,
                   borderColor: isSelected ? SELECTED_BORDER : 'var(--border-default)',
                 }}
@@ -359,7 +360,7 @@ export function CanvasCard({
             onClick={() => !isReadOnly && onPromote(card.id)}
             title={isReadOnly ? 'Not created yet' : 'Create this note'}
             className="flex w-full items-center justify-center p-5 text-center text-fg-faint hover:text-fg-prominent"
-            style={{ fontSize: '0.9rem' }}
+            style={{ fontSize: 'var(--font-size-md)' }}
           >
             <HighlightedText text={card.content.title} words={searchWords} />
           </button>
@@ -379,7 +380,7 @@ export function CanvasCard({
           className={`absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 rounded-full border bg-bg px-2.5 py-0.5 text-fg-muted transition-[opacity,transform] duration-panel ease-panel hover:text-fg-prominent ${
             isSelected && (isLinkCard || canAddTitle) ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-1 opacity-0'
           }`}
-          style={{ fontSize: '0.78rem', borderColor: 'var(--border-strong)' }}
+          style={{ fontSize: 'var(--font-size-sm)', borderColor: 'var(--border-strong)' }}
         >
           {isInline ? 'Add title' : 'Open'}
         </button>
@@ -398,7 +399,7 @@ export function CanvasCard({
           onStartArrow(card.id, event);
         }}
       >
-        <ArrowsOutCardinal size={9} />
+        <ArrowsOutCardinal size={ICON_SIZE.xs} />
       </div>
       )}
       {isImage && !isReadOnly && (
@@ -422,13 +423,13 @@ export function LinkCardBody({ path, isPdf, isCanvas = false, words = [] }: { pa
   return (
     <div className="flex w-full flex-col gap-0.5 px-2.5 py-2 text-left text-fg-prominent">
       <span className="flex items-start gap-2">
-        <Icon size={15} className={`shrink-0 ${isPdf ? 'text-accent-link-broken' : isCanvas ? 'text-accent-link' : ''}`} />
-        <span className="min-w-0 flex-1 break-words font-medium" style={{ fontSize: '0.95rem', lineHeight: 1.4 }}>
+        <Icon size={ICON_SIZE.md} className={`shrink-0 ${isPdf ? 'text-accent-link-broken' : isCanvas ? 'text-accent-link' : ''}`} />
+        <span className="min-w-0 flex-1 break-words font-medium" style={{ fontSize: 'var(--font-size-md)', lineHeight: 1.4 }}>
           <HighlightedText text={fileTitle(path)} words={words} />
         </span>
       </span>
       {folder && (
-        <span className="truncate pl-[23px] text-fg-faint" style={{ fontSize: '0.8rem' }}>
+        <span className="truncate pl-[23px] text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
           <HighlightedText text={folder} words={words} />
         </span>
       )}

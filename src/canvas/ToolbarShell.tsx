@@ -25,7 +25,7 @@ export function ToolbarShell({ label, barRef, children }: ToolbarShellProps) {
         // The divider: a hairline under the name, spanning the box's full inner width.
         <span
           className="border-b pb-1 text-center text-fg-prominent tracking-label uppercase"
-          style={{ fontSize: '0.72rem', lineHeight: 1.2, borderColor: 'var(--border-default)' }}
+          style={{ fontSize: 'var(--font-size-xs)', lineHeight: 1.2, borderColor: 'var(--border-default)' }}
         >
           {label}
         </span>

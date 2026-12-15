@@ -9,21 +9,21 @@ const VARIANTS: Record<TextBlockVariant, { placeholder: string; textClass: strin
   title: {
     placeholder: 'Title',
     textClass: 'px-5 py-4 text-center',
-    style: { fontSize: '1.8rem', lineHeight: 1.2, fontWeight: 600 },
+    style: { fontSize: 'var(--font-size-2xl)', lineHeight: 1.2, fontWeight: 600 },
     colorClass: BLACK_ON_COLOR,
     takesFocus: true,
   },
   sticky: {
     placeholder: 'Note',
     textClass: 'px-4 py-3 text-left',
-    style: { fontSize: '1.12rem', lineHeight: 1.35, fontStyle: 'italic' },
+    style: { fontSize: 'var(--font-size-lg)', lineHeight: 1.35, fontStyle: 'italic' },
     colorClass: BLACK_ON_COLOR,
     takesFocus: true,
   },
   warning: {
     placeholder: 'Warning',
     textClass: 'px-4 py-3 text-left',
-    style: { fontSize: '1.12rem', lineHeight: 1.35, fontWeight: 700 },
+    style: { fontSize: 'var(--font-size-lg)', lineHeight: 1.35, fontWeight: 700 },
     colorClass: BLACK_ON_COLOR,
     takesFocus: true,
   },
@@ -33,7 +33,7 @@ const VARIANTS: Record<TextBlockVariant, { placeholder: string; textClass: strin
   heading: {
     placeholder: 'Title',
     textClass: 'px-3.5 pb-0 pt-2.5',
-    style: { fontSize: '1.05rem', lineHeight: 1.3, fontWeight: 700 },
+    style: { fontSize: 'var(--font-size-lg)', lineHeight: 1.3, fontWeight: 700 },
     colorClass: 'text-[color:var(--accent-warning)] placeholder:text-fg-faint',
     takesFocus: false,
   },

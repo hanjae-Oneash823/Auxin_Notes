@@ -59,7 +59,7 @@ export function LayoutToolbar({ isSelectionScoped, optimizePass, onOptimize, onA
         <ArrowClockwise size={ICON_SIZE} />
       </PacketIconButton>
       {isBusy && (
-        <span className="ml-1 text-fg-faint" style={{ fontSize: '0.76rem' }}>
+        <span className="ml-1 text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
           {optimizePass}/{OPTIMIZE_PASSES}
         </span>
       )}

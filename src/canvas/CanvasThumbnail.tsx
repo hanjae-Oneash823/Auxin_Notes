@@ -52,7 +52,7 @@ export function CanvasThumbnail({ vaultRoot, path }: { vaultRoot: string; path: 
   const caption = state.status === 'loading' ? 'loading…' : state.status === 'error' ? 'canvas not found' : state.doc.cards.length === 0 ? 'empty canvas' : null;
   if (state.status !== 'ready' || state.doc.cards.length === 0) {
     return (
-      <div className="mx-2.5 mb-2 flex items-center justify-center border text-fg-faint" style={{ ...frame, borderColor: 'var(--border-default)', fontSize: '0.78rem' }}>
+      <div className="mx-2.5 mb-2 flex items-center justify-center border text-fg-faint" style={{ ...frame, borderColor: 'var(--border-default)', fontSize: 'var(--font-size-sm)' }}>
         {caption}
       </div>
     );

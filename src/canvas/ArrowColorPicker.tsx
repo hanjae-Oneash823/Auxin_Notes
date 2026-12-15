@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useHoverTooltip } from '../layout/HoverTooltip';
+import { useHoverTooltip } from '../ui/HoverTooltip';
 import { ARROW_COLOR_CHOICES } from './canvasConstants';
 
 const DOT_PX = 16;

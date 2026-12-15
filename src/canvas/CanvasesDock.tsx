@@ -1,4 +1,5 @@
 import { Stack } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import type { NoteSummary } from '../db/queries/notes';
 import { FileDock } from '../layout/FileDock';
 
@@ -17,7 +18,7 @@ export function CanvasesDock({ canvases, activePath, onSelect }: CanvasesDockPro
       files={canvases}
       activePath={activePath}
       onSelect={onSelect}
-      icon={<Stack size={15} className="shrink-0 text-accent-link" />}
+      icon={<Stack size={ICON_SIZE.md} className="shrink-0 text-accent-link" />}
       searchPlaceholder="search canvases"
       emptyText="no canvases yet — make one with the button above."
       noMatchText="no matching canvases."

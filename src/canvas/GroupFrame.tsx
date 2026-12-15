@@ -7,7 +7,7 @@ import type { Rect } from './canvasGeometry';
 const GROUP_RADIUS_PX = 14;
 /** The title tab: a flat block of the accent color, with dark text like the board's other black-on-color cards. */
 const TAB_BACKGROUND = 'var(--accent-link)';
-const TAB_TEXT_STYLE = { fontSize: '1.05rem', fontWeight: 700, lineHeight: 1.35 } as const;
+const TAB_TEXT_STYLE = { fontSize: 'var(--font-size-lg)', fontWeight: 700, lineHeight: 1.35 } as const;
 const GROUP_TAB_H = 30;
 
 interface GroupFrameProps {

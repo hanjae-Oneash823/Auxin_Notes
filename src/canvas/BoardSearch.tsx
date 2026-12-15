@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { CaretDown, CaretUp, X } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 
 interface BoardSearchProps {
   query: string;
@@ -35,20 +36,20 @@ export function BoardSearch({ query, onQueryChange, matchCount, activeIndex, onS
         }}
         placeholder="find on board"
         className="w-44 bg-transparent text-fg-prominent outline-none placeholder:text-fg-faint"
-        style={{ fontSize: '0.85rem' }}
+        style={{ fontSize: 'var(--font-size-md)' }}
       />
-      <span className="min-w-[3.5ch] text-right text-fg-faint" style={{ fontSize: '0.72rem' }}>
+      <span className="min-w-[3.5ch] text-right text-fg-faint" style={{ fontSize: 'var(--font-size-xs)' }}>
         {query.trim() === '' ? '' : matchCount === 0 ? '0' : `${activeIndex + 1}/${matchCount}`}
       </span>
       <button type="button" title="Previous match" onClick={() => onStep(-1)} className="text-fg-faint hover:text-fg-prominent">
-        <CaretUp size={13} />
+        <CaretUp size={ICON_SIZE.sm} />
       </button>
       <button type="button" title="Next match" onClick={() => onStep(1)} className="text-fg-faint hover:text-fg-prominent">
-        <CaretDown size={13} />
+        <CaretDown size={ICON_SIZE.sm} />
       </button>
       {query !== '' && (
         <button type="button" title="Clear search" onClick={onClear} className="text-fg-faint hover:text-fg-prominent">
-          <X size={13} />
+          <X size={ICON_SIZE.sm} />
         </button>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { DownloadSimple } from '@phosphor-icons/react';
+import { ICON_SIZE } from '../design/icons';
 import { PacketIconButton } from '../layout/SidebarPacket';
 import { ToolbarShell } from './ToolbarShell';
 
@@ -13,7 +14,7 @@ export function ExportToolbar({ isDisabled, onExportImage }: ExportToolbarProps)
   return (
     <ToolbarShell label="export">
       <PacketIconButton title="Export as image (PNG)" onClick={onExportImage} isDisabled={isDisabled} color="var(--fg-muted)">
-        <DownloadSimple size={18} />
+        <DownloadSimple size={ICON_SIZE.lg} />
       </PacketIconButton>
     </ToolbarShell>
   );

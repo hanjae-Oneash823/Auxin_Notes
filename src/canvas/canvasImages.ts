@@ -4,8 +4,21 @@ import { blobToBase64, extensionForMimeType } from '../vault/imageBlob';
 
 const IMAGE_FILTER_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
 
-/** Image `File`s from a paste or drop `DataTransfer`, ignoring everything else. */
+/** Office/Keynote put a rendered picture of copied text on the clipboard next
+ *  to the text itself. Formatted text plus non-empty plain text means the
+ *  user copied text — the image is only a fallback. A screenshot or Finder
+ *  file has no text; a browser image copy has HTML but empty plain text.
+ *  (WKWebView sanitizes pasted HTML — Office's `<meta ProgId>` is stripped —
+ *  and hides RTF, so the presence of the flavor is the only usable signal.) */
+export function isRichTextCopy(data: DataTransfer | null): boolean {
+  if (!data || !data.getData('text/plain').trim()) return false;
+  return data.types.includes('text/html') || data.types.includes('text/rtf');
+}
+
+/** Image `File`s from a paste or drop `DataTransfer`, ignoring everything
+ *  else — and none when it's really copied text (see `isRichTextCopy`). */
 export function imageFilesFrom(data: DataTransfer | null): File[] {
+  if (isRichTextCopy(data)) return [];
   // `items`, not `files`: WKWebView exposes a clipboard screenshot only there.
   return Array.from(data?.items ?? [])
     .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))

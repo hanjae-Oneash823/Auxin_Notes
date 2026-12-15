@@ -65,7 +65,7 @@ export function CardTextEditor({ vaultRoot, value, onChange, onNavigate, readOnl
           if (update.docChanged) onChangeRef.current(update.state.doc.toString());
         }),
         EditorView.theme({
-          '&': { fontSize: '0.92rem' },
+          '&': { fontSize: 'var(--font-size-md)' },
           // Never scroll: the card sizes itself to the text, and letting the
           // scroller show bars (as the cursor/selection layers briefly
           // overflow it on focus) makes the card jump taller for a moment.

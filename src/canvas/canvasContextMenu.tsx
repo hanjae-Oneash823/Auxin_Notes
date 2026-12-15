@@ -1,5 +1,5 @@
 import { ArrowCounterClockwise, FrameCorners, ArrowSquareOut, Copy, DownloadSimple, FilePdf, FileText, Image, Note, TextT, Warning, LinkBreak, Plus, SelectionAll, Stack, TrashSimple } from '@phosphor-icons/react';
-import type { ContextMenuItem } from '../layout/ContextMenu';
+import type { ContextMenuItem } from '../ui/ContextMenu';
 import type { CanvasCard } from '../vault/canvasTypes';
 
 const ICON_SIZE = 13;
