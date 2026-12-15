@@ -190,10 +190,10 @@ function GraphScene({
         <Html position={[hoveredNode.x, hoveredNode.z, hoveredNode.y]} center style={{ pointerEvents: 'none' }}>
           <div
             className="-translate-y-4 whitespace-nowrap border border-border bg-bg px-2 py-1"
-            style={{ fontSize: '0.7rem' }}
+            style={{ fontSize: 'var(--font-size-xs)' }}
           >
             <div className="text-fg-prominent">{hoveredNode.title}</div>
-            <div className="text-fg-faint" style={{ fontSize: '0.62rem' }}>
+            <div className="text-fg-faint" style={{ fontSize: 'var(--font-size-2xs)' }}>
               {formatCreated(hoveredNode.created)}
             </div>
           </div>
@@ -211,7 +211,7 @@ export function GraphPanel({ vaultRoot, activePath, onSelect }: GraphPanelProps)
 
   if (isLoading) {
     return (
-      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: '0.78rem' }}>
+      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
         building graph…
       </div>
     );
@@ -219,7 +219,7 @@ export function GraphPanel({ vaultRoot, activePath, onSelect }: GraphPanelProps)
 
   if (nodes.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: '0.78rem' }}>
+      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
         no notes yet
       </div>
     );

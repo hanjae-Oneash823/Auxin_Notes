@@ -118,7 +118,7 @@ export function Graph2DPanel({ vaultRoot, activePath, onSelect }: Graph2DPanelPr
 
   if (isLoading) {
     return (
-      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: '0.78rem' }}>
+      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
         building graph…
       </div>
     );
@@ -126,7 +126,7 @@ export function Graph2DPanel({ vaultRoot, activePath, onSelect }: Graph2DPanelPr
 
   if (nodes.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: '0.78rem' }}>
+      <div className="flex h-full items-center justify-center text-fg-faint" style={{ fontSize: 'var(--font-size-sm)' }}>
         no notes yet
       </div>
     );
@@ -185,7 +185,7 @@ export function Graph2DPanel({ vaultRoot, activePath, onSelect }: Graph2DPanelPr
         })}
       </svg>
       <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-3">
-        <span className="text-fg-faint tracking-label uppercase" style={{ fontSize: '0.68rem' }}>
+        <span className="text-fg-faint tracking-label uppercase" style={{ fontSize: 'var(--font-size-xs)' }}>
           [graph]
         </span>
         <button
@@ -195,7 +195,7 @@ export function Graph2DPanel({ vaultRoot, activePath, onSelect }: Graph2DPanelPr
             setPan({ x: 0, y: 0 });
           }}
           className="pointer-events-auto text-fg-faint transition-colors duration-panel ease-panel hover:text-fg-prominent"
-          style={{ fontSize: '0.68rem' }}
+          style={{ fontSize: 'var(--font-size-xs)' }}
         >
           [reset view]
         </button>
@@ -203,7 +203,7 @@ export function Graph2DPanel({ vaultRoot, activePath, onSelect }: Graph2DPanelPr
       {hoveredNode && (
         <div
           className="pointer-events-none absolute bottom-3 left-3 max-w-[60%] truncate border border-border bg-bg px-2 py-1 text-fg-prominent"
-          style={{ fontSize: '0.75rem' }}
+          style={{ fontSize: 'var(--font-size-sm)' }}
         >
           {hoveredNode.title}
         </div>
